@@ -134,13 +134,6 @@
       "computedHash": "f60a2c3688379b7a306b3a7b8dd4120eab39da44c74fa2cb62d6424935f04aa7",
       "commit": "5863806dd4e15c63174bee4e7515a4256792ecfa"
     },
-    "humanizer-zh-tw": {
-      "source": "kevintsai1202/humanizer-zh-tw",
-      "commit": "e2cb6172c9264ea04f5bfa19433c06c653a4ac54",
-      "sourceType": "github",
-      "skillPath": "SKILL.md",
-      "computedHash": "a41496a9ccc91dbfce4a89ff4b6dfb0f706b9edaa5925c74b090261de88c77ae"
-    },
     "implement": {
       "source": "mattpocock/skills",
       "sourceType": "github",

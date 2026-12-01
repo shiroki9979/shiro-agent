@@ -1,14 +1,14 @@
 # 第三方 Agent Skills 功能與架構參考手冊
 
 建立日期：2026-08-24  
-最後更新：2026-11-30
-本文件詳細彙整 [.agents/skills/](../.agents/skills) 目錄下透過社群標準 CLI（`npx skills` / [skills-lock.json](../skills-lock.json)）安裝之 63 個第三方 Agent Skills。內容涵蓋套件來源、觸發情境、運作機制、輸出產物與核心工作流程。
+最後更新：2026-11-28
+本文件詳細彙整 [.agents/skills/](../.agents/skills) 目錄下透過社群標準 CLI（`npx skills` / [skills-lock.json](../skills-lock.json)）安裝之 62 個第三方 Agent Skills。內容涵蓋套件來源、觸發情境、運作機制、輸出產物與核心工作流程。
 
 ## 1. 技能總覽與分類架構
 
 使用工作流前可先查看 [來源核對與版本差異](skills-workflow-research.md)；要將流程整理成自建技能時，參閱 [技能撰寫與驗證指南](skill-authoring-guide.md)。
 
-目前的 63 個第三方技能主要源自 `mattpocock/skills`（37 個）、`anthropics/skills`（16 個）、`dietrichgebert/ponytail`（6 個）、`cathrynlavery/diagram-design`（1 個）、`vercel-labs/skills`（1 個 `find-skills`）、`humanlayer/skills`（1 個 `show-me`）與 `kevintsai1202/humanizer-zh-tw`（1 個 `humanizer-zh-tw`），依軟體開發生命週期與功能定位分為 12 大類別：
+目前的 62 個第三方技能主要源自 `mattpocock/skills`（37 個）、`anthropics/skills`（16 個）、`dietrichgebert/ponytail`（6 個）、`cathrynlavery/diagram-design`（1 個）、`vercel-labs/skills`（1 個 `find-skills`）與 `humanlayer/skills`（1 個 `show-me`），依軟體開發生命週期與功能定位分為 12 大類別：
 
 | 分類領域 | 包含技能 | 核心功能摘要 |
 | :--- | :--- | :--- |
@@ -20,7 +20,7 @@
 | **6. 開發實作與測試驅動** | [`implement`](../.agents/skills/implement/SKILL.md), [`implement-spec`](../.agents/skills/implement-spec/SKILL.md), [`tdd`](../.agents/skills/tdd/SKILL.md), [`prototype`](../.agents/skills/prototype/SKILL.md), [`migrate-to-shoehorn`](../.agents/skills/migrate-to-shoehorn/SKILL.md), [`frontend-design`](../.agents/skills/frontend-design/SKILL.md), [`mcp-builder`](../.agents/skills/mcp-builder/SKILL.md), [`webapp-testing`](../.agents/skills/webapp-testing/SKILL.md), [`skill-creator`](../.agents/skills/skill-creator/SKILL.md) | 單 Session/多 Agent 並行實作、TDD 垂直切片、邏輯與 UI 拋棄式原型、測試型別斷言遷移、反模板化前端視覺、MCP Server 建構、Playwright 本機測試、Skill 撰寫與評測 |
 | **7. 程式碼審查與除錯維護** | [`code-review`](../.agents/skills/code-review/SKILL.md), [`diagnosing-bugs`](../.agents/skills/diagnosing-bugs/SKILL.md), [`pr`](../.agents/skills/pr/SKILL.md) | 規範與需求雙軸並行 Code Review、頑固 Bug 與效能回歸診斷閉環、視覺化 PR 說明與合併風險評估 |
 | **8. 工單分流與儲存庫配置** | [`setup-matt-pocock-skills`](../.agents/skills/setup-matt-pocock-skills/SKILL.md), [`triage`](../.agents/skills/triage/SKILL.md) | 儲存庫 Issue Tracker 與標籤初始化配置、議題與外部 PR 狀態機分流 |
-| **9. 交接、輔助與寫作系統** | [`handoff`](../.agents/skills/handoff/SKILL.md), [`claude-handoff`](../.agents/skills/claude-handoff/SKILL.md), [`research`](../.agents/skills/research/SKILL.md), [`wizard`](../.agents/skills/wizard/SKILL.md), [`teach`](../.agents/skills/teach/SKILL.md), [`loop-me`](../.agents/skills/loop-me/SKILL.md), [`writing-for-agents`](../.agents/skills/writing-for-agents/SKILL.md), [`writing-fragments`](../.agents/skills/writing-fragments/SKILL.md), [`writing-shape`](../.agents/skills/writing-shape/SKILL.md), [`writing-beats`](../.agents/skills/writing-beats/SKILL.md), [`humanizer-zh-tw`](../.agents/skills/humanizer-zh-tw/SKILL.md), [`git-guardrails-claude-code`](../.agents/skills/git-guardrails-claude-code/SKILL.md), [`setup-pre-commit`](../.agents/skills/setup-pre-commit/SKILL.md), [`scaffold-exercises`](../.agents/skills/scaffold-exercises/SKILL.md), [`doc-coauthoring`](../.agents/skills/doc-coauthoring/SKILL.md), [`internal-comms`](../.agents/skills/internal-comms/SKILL.md), [`retro`](../.agents/skills/retro/SKILL.md) | 對話交接文件/背景派發、一手來源研究、人工操作互動式嚮導、長期教學工作區、生活工作流規格化、Agent 文件寫作準則、寫作三部曲、正體中文去公式化潤飾、Git 防護鉤子、Pre-commit 與練習題骨架、結構化共寫文件、內部溝通套版、Session 回顧與 Agent 環境改善 |
+| **9. 交接、輔助與寫作系統** | [`handoff`](../.agents/skills/handoff/SKILL.md), [`claude-handoff`](../.agents/skills/claude-handoff/SKILL.md), [`research`](../.agents/skills/research/SKILL.md), [`wizard`](../.agents/skills/wizard/SKILL.md), [`teach`](../.agents/skills/teach/SKILL.md), [`loop-me`](../.agents/skills/loop-me/SKILL.md), [`writing-for-agents`](../.agents/skills/writing-for-agents/SKILL.md), [`writing-fragments`](../.agents/skills/writing-fragments/SKILL.md), [`writing-shape`](../.agents/skills/writing-shape/SKILL.md), [`writing-beats`](../.agents/skills/writing-beats/SKILL.md), [`git-guardrails-claude-code`](../.agents/skills/git-guardrails-claude-code/SKILL.md), [`setup-pre-commit`](../.agents/skills/setup-pre-commit/SKILL.md), [`scaffold-exercises`](../.agents/skills/scaffold-exercises/SKILL.md), [`doc-coauthoring`](../.agents/skills/doc-coauthoring/SKILL.md), [`internal-comms`](../.agents/skills/internal-comms/SKILL.md), [`retro`](../.agents/skills/retro/SKILL.md) | 對話交接文件/背景派發、一手來源研究、人工操作互動式嚮導、長期教學工作區、生活工作流規格化、Agent 文件寫作準則、寫作三部曲、Git 防護鉤子、Pre-commit 與練習題骨架、結構化共寫文件、內部溝通套版、Session 回顧與 Agent 環境改善 |
 | **10. 文件產製與編輯** | [`docx`](../.agents/skills/docx/SKILL.md), [`pptx`](../.agents/skills/pptx/SKILL.md), [`pdf`](../.agents/skills/pdf/SKILL.md), [`xlsx`](../.agents/skills/xlsx/SKILL.md) | Word／PowerPoint／PDF／試算表之建立、讀取、編輯與轉換（Anthropic source-available，非 Apache 2.0） |
 | **11. 視覺設計與生成產出** | [`canvas-design`](../.agents/skills/canvas-design/SKILL.md), [`algorithmic-art`](../.agents/skills/algorithmic-art/SKILL.md), [`theme-factory`](../.agents/skills/theme-factory/SKILL.md), [`brand-guidelines`](../.agents/skills/brand-guidelines/SKILL.md), [`slack-gif-creator`](../.agents/skills/slack-gif-creator/SKILL.md), [`web-artifacts-builder`](../.agents/skills/web-artifacts-builder/SKILL.md), [`diagram-design`](../.agents/skills/diagram-design/SKILL.md), [`show-me`](../.agents/skills/show-me/SKILL.md) | 靜態海報／藝術 PNG／PDF、p5.js 生成藝術、工件主題套用、Anthropic 品牌樣式、Slack GIF、複雜 React HTML artifact、52 種編輯級系統架構與流程圖表（HTML/SVG/PNG/PDF）、對話主題的精簡視覺化說明 |
 | **12. 極簡實作與防過度工程** | [`ponytail`](../.agents/skills/ponytail/SKILL.md), [`ponytail-audit`](../.agents/skills/ponytail-audit/SKILL.md), [`ponytail-debt`](../.agents/skills/ponytail-debt/SKILL.md), [`ponytail-gain`](../.agents/skills/ponytail-gain/SKILL.md), [`ponytail-help`](../.agents/skills/ponytail-help/SKILL.md), [`ponytail-review`](../.agents/skills/ponytail-review/SKILL.md) | 最短路徑 YAGNI 實作階梯、全儲存庫過度工程稽核、捷徑債務帳本追蹤、基準省工記分板、速查卡、過度複雜度審查 |
@@ -340,13 +340,6 @@ Matt Pocock 技能體系定義了一套從構想到交付的標準工作流路�
 - **來源**：`mattpocock/skills` (`skills/in-progress/writing-beats/`)
 - **觸發情境**：寫作推進階段（Exploit 階段），將素材組織為節奏鮮明的冒險歷程。
 - **功能描述**：在已鋪墊概念（Grounded Concepts）的約束下，每次提供 2–3 個候選節奏點（Beats）供作者選擇，步步解鎖並推進文章旅程。
-
-#### [`humanizer-zh-tw`](../.agents/skills/humanizer-zh-tw/SKILL.md)
-
-- **來源**：`kevintsai1202/humanizer-zh-tw`（repo 根目錄 `SKILL.md`；繁體化自 `op7418/Humanizer-zh`，核心規則源自 `blader/humanizer` v3.0.0）
-- **觸發情境**：編輯或審閱既有中文文章、評論與文件，要求「去 AI 味」、刪除空話、重複與公式化表達時。
-- **功能描述**：依 31 個檢查點改寫文字，優先保留事實、確定程度、作者立場與文體；沒有問題的句子可不改，預設只輸出最終改寫稿。明示不用於判斷作者身分，也不保證通過 AI 偵測器。
-- **注意**：上游 repo 子目錄另有 `text-watermark-cleaner-zh-tw`，因根目錄即技能而隨資料夾一併複製，但未登錄為獨立技能（未列入 `skills-lock.json`，編譯時亦不會成為頂層技能）。
 
 #### [`git-guardrails-claude-code`](../.agents/skills/git-guardrails-claude-code/SKILL.md)
 
