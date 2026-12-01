@@ -1,7 +1,7 @@
 # shiro-agent
 
 > 建立日期：2026-08-22
-> 最後更新：2026-11-23
+> 最後更新：2026-12-01
 
 個人多 Agent（Antigravity, Codex, Cursor, Claude 等）設定與 Skills 管理庫。
 
@@ -29,7 +29,8 @@ shiro-agent/
 │   └── third-party-skills.md # 第三方 Agent Skills 功能與架構參考手冊
 ├── shared/                   # 跨 Agent 共用規範 (Single Source of Truth)
 │   ├── identity.md           # 個人身分、角色與語言回覆偏好
-│   └── coding-style.md       # Clean Code, DRY, SOLID, 測試規範
+│   ├── coding-style.md       # Clean Code, DRY, SOLID, 測試規範
+│   └── writing-style.md      # 中文表達：避免公式化與 AI 腔寫法
 ├── scripts/                  # 編譯與部署工具
 │   └── build.py              # 模板展開、技能聚合與部署腳本
 ├── tests/                    # 單元測試
@@ -92,7 +93,7 @@ uv run python scripts/build.py --target skills --dry-run
 - **Antigravity Rules / Config**：`~/.gemini/config/rules/`、`mcp_config.json`、`hooks.json`
 - **Cursor Rules / Config**：`~/.cursor/rules/`、`settings.json`
 - **Claude Config**：`~/.claude/CLAUDE.md`（MCP 存於 `~/.claude.json`，須以 `claude mcp add-json --scope user` 設定，不由部署管理；詳見 [Claude Code 設定研究](docs/claude-settings-research.md)）
-- **Codex Instruction**：`~/.codex/AGENTS.md`（僅編譯 `shared/identity.md` 與 `shared/coding-style.md`；不管理 Codex command rules）
+- **Codex Instruction**：`~/.codex/AGENTS.md`（僅編譯 `shared/identity.md`、`shared/coding-style.md` 與 `shared/writing-style.md`；不管理 Codex command rules）
 
 Codex 使用既有的 `~/.agents/skills/` 作為全域 Skills 探索路徑，因此不會建立或同步 `~/.codex/skills/` 的重複副本。
 
