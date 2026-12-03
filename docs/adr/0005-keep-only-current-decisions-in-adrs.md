@@ -8,13 +8,11 @@
 
 ## Decision
 
-[Third-party Skill](../../GLOSSARY.md) `domain-modeling` 的 ADR 格式在上游改版後拿掉了 Status，規定決策改變時寫新 ADR 並刪除舊的；本 repo 的 [Custom Skill](../../GLOSSARY.md) `adr-writing` 則要求 5 態生命週期、正文凍結與雙向取代連結。兩者都會在撰寫 ADR 時載入，給出相反的指示。
-
-改以 `domain-modeling` 的 ADR 格式為唯一基準：ADR 只保留目前有效的決策，不設狀態欄位；決策改變時寫新 ADR，在 Considered Options 交代舊做法，並刪除舊 ADR。`adr-writing` 改為只寫基準之外的本地延伸，例如編號標題、正文寫法與有條件的 Plain Language Summary。另以 [Skill Addendum](../../GLOSSARY.md)（見 [ADR-0004](0004-append-local-addenda-to-third-party-skills.md)）讓經由 `domain-modeling` 撰寫 ADR 的流程也套用這些延伸。
+[Third-party Skill](../../GLOSSARY.md) `domain-modeling` 的 ADR 格式在上游改版後規定決策改變時刪除舊 ADR，與 [Custom Skill](../../GLOSSARY.md) `adr-writing` 原本的規則相反：後者以 Proposed、Accepted、Superseded 等 5 種狀態追蹤每份 ADR，定稿後正文不再修改，被取代時新舊兩份互相連結並保留舊的。因此改以 `domain-modeling` 的 ADR 格式為唯一基準：ADR 只保留目前有效的決策，不設狀態欄位；決策改變時寫新 ADR，在 Considered Options 交代舊做法，並刪除舊 ADR。`adr-writing` 改為只寫基準之外的本地延伸，例如編號標題、正文寫法與有條件的 Plain Language Summary。另以 [Skill Addendum](../../GLOSSARY.md)（見 [ADR-0004](0004-append-local-addenda-to-third-party-skills.md)）讓經由 `domain-modeling` 撰寫 ADR 的流程也套用這些延伸。
 
 ## Considered Options
 
-- **只增不刪的 5 態生命週期**：曾採用。被推翻的決策留在原處，以狀態與雙向連結串起演變。上游改版後與基準直接衝突，因而放棄。
+- **只增不刪的 5 態生命週期**：曾採用。被推翻的決策留在原處，以狀態欄位與新舊 ADR 之間的互相連結串起演變。上游改版後與基準直接衝突，因而放棄。
 - **以 Skill Addendum 覆蓋上游、保留 5 態**：不必改動既有規則，但兩份完整規範會長期分歧，上游每次調整 ADR 格式都要重新檢查覆蓋是否仍成立。
 - **維持現狀**：零成本，但處理方式取決於 AI 助理載入哪一個技能，結果不一致。
 

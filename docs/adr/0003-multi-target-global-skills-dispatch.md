@@ -1,6 +1,6 @@
 # ADR-0003：多目標全域 Skills 派發架構
 
-> - Related: [ADR-0001](0001-adopt-agent-skills-cli-standard.md), [ADR-0002](0002-separate-custom-and-third-party-skills.md)
+> - Related: [ADR-0001](0001-adopt-agent-skills-cli-standard.md)、[ADR-0002](0002-separate-custom-and-third-party-skills.md)
 
 ---
 

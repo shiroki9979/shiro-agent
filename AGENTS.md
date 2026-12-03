@@ -41,7 +41,7 @@
    - 遵守漸進式揭露（Progressive Disclosure）：高頻或共通指引留在本體，邊界與深入參考拆分至獨立文件。
    - 自建技能（`custom-skills/`）與第三方技能（`.agents/skills/`）目錄名稱不得衝突。
 2. **架構決策紀錄 (ADR)**：
-   - 提議或新增 ADR 須滿足「難以逆轉、無脈絡下令人意外、源自真實取捨」三大門檻，並依循 [adr-writing](custom-skills/adr-writing/SKILL.md)。ADR 只保留目前有效的決策，被取代即刪除，歷史交給 Git；依據見 [ADR-0005](docs/adr/0005-keep-only-current-decisions-in-adrs.md)。
+   - 提議或新增 ADR 須滿足「難以逆轉、無脈絡下令人意外、源自真實取捨」三大門檻，並依循 [adr-writing](custom-skills/adr-writing/SKILL.md)；依據見 [ADR-0005](docs/adr/0005-keep-only-current-decisions-in-adrs.md)。
 3. **測試與品質把關**：
    - 修改 [scripts/build.py](scripts/build.py) 或核心編譯邏輯時，須遵循 TDD 流程並同步於 [tests/test_build.py](tests/test_build.py) 新增/維護測試案例。
    - 提交任何變更前，一律執行 `make test` 確保測試通過。
