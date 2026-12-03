@@ -1,9 +1,5 @@
 # ADR-0004：以編譯時附加的本地補充段落調整第三方技能
 
-> - Created: 2026-10-25
-> - Last Updated: 2026-11-27
-> - Author: Bo-Xue Huang
-> - Status: Accepted
 > - Related: [ADR-0002](0002-separate-custom-and-third-party-skills.md)
 
 ---

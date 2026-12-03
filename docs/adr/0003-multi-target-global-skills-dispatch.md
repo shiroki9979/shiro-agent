@@ -1,10 +1,6 @@
 # ADR-0003：多目標全域 Skills 派發架構
 
-> - Created: 2026-08-23
-> - Last Updated: 2026-11-27
-> - Author: Bo-Xue Huang
-> - Status: Accepted
-> - Related: [ADR-0001](0001-adopt-agent-skills-cli-standard.md), [ADR-0002](0002-separate-custom-and-third-party-skills.md)
+> - Related: [ADR-0001](0001-adopt-agent-skills-cli-standard.md)、[ADR-0002](0002-separate-custom-and-third-party-skills.md)
 
 ---
 
