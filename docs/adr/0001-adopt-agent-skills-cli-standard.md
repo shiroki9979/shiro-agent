@@ -1,9 +1,5 @@
 # ADR-0001：採用 Agent Skills CLI 標準規範進行技能管理
 
-> - Created: 2026-08-23
-> - Last Updated: 2026-11-27
-> - Author: Bo-Xue Huang
-> - Status: Accepted
 > - Related: [ADR-0002](0002-separate-custom-and-third-party-skills.md)
 
 ---
