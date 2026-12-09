@@ -451,7 +451,7 @@ Matt Pocock 技能體系定義了一套從構想到交付的標準工作流路�
 
 - **來源**：`cathrynlavery/diagram-design` (`skills/diagram-design/`)
 - **觸發情境**：使用者要求繪製架構圖、流程圖、時序圖、狀態機、資料模型、Git graph、封包結構、行政程序圖等 54 種視覺圖表，或需將 draw.io / Mermaid / Excalidraw / PlantUML 重繪為獨立 HTML/SVG/PNG 時。
-- **功能描述**：支援 54 種編輯級專業圖表（架構、資料流、時序、狀態機、分支與發布流程等），提供 Minimal Light、Minimal Dark 與 Full-editorial 三種樣式，並支援從網站擷取品牌色彩或 Excalidraw 手繪風格重繪。依使用者要求以 `scripts/export_svg.py`、`export_png.py`、`export_pdf.py` 手動匯出 SVG／PNG／向量 PDF（PDF 可選 A4／A3／Letter 版面或保留完整編輯版面）。
+- **功能描述**：支援 54 種編輯級專業圖表（架構、資料流、時序、狀態機、分支與發布流程等），提供 Minimal Light、Minimal Dark 與 Full-editorial 三種樣式，另內建 blueprint、mono-print、graphite 三組樣式設定檔（`references/presets/`），並支援從網站擷取品牌色彩或 Excalidraw 手繪風格重繪。依使用者要求以 `scripts/export_svg.py`、`export_png.py`、`export_pdf.py` 手動匯出 SVG／PNG／向量 PDF（PDF 可選 A4／A3／Letter 版面或保留完整編輯版面）。
 
 #### [`show-me`](../.agents/skills/show-me/SKILL.md)
 
