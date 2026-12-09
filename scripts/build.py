@@ -27,6 +27,8 @@ SKILLS_LOCK_FILE = "skills-lock.json"
 SKILLS_RESTORE_HINT = (
     "Run 'make skills-restore' to restore third-party skills from skills-lock.json."
 )
+# 超過這個數量時只報數量；整份名單會把還原指令淹沒
+MISSING_SKILL_NAME_LIMIT = 8
 
 # claude.ai 依 plugin 名稱判斷覆蓋或新增，改名會在 web 端多出一份
 CLAUDE_PLUGIN_NAME = "shiro-agent"
@@ -156,10 +158,14 @@ def validate_locked_skills_restored(
         if discovered_skills.get(name, (None, None))[0] != "third-party"
     )
     if missing:
-        raise FileNotFoundError(
-            f"Third-party skills listed in {SKILLS_LOCK_FILE} are missing from "
-            f"'.agents/skills/': {', '.join(missing)}. {SKILLS_RESTORE_HINT}"
-        )
+        if len(missing) <= MISSING_SKILL_NAME_LIMIT:
+            detail = f"Missing from '.agents/skills/': {', '.join(missing)}."
+        else:
+            detail = (
+                f"{len(missing)} skills listed in {SKILLS_LOCK_FILE} "
+                f"are missing from '.agents/skills/'."
+            )
+        raise FileNotFoundError(f"{SKILLS_RESTORE_HINT} {detail}")
 
 
 def append_skill_addendum(skill_md: Path, addendum_path: Path, repo_root: Path) -> None:
