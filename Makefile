@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help build deploy dry-run test skills-list skills-add skills-update release
+.PHONY: help build deploy dry-run test lint format skills-list skills-add skills-update release
 
 help: ## 顯示所有可用指令與說明
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-15s\033[0m %s\n", $$1, $$2}'
@@ -15,6 +15,14 @@ dry-run: ## 編譯並預覽全域部署、備份與清理操作 (Dry-run)
 
 test: ## 執行單元測試套件
 	uv run python -m unittest discover -s tests -p "test_*.py" -v
+
+lint: ## 執行 ruff 靜態檢查與格式檢查
+	uv run ruff check .
+	uv run ruff format --check .
+
+format: ## 以 ruff 自動修正並格式化 Python 程式碼
+	uv run ruff check --fix .
+	uv run ruff format .
 
 skills-list: ## 列出已安裝之 Agent Skills
 	npx skills list
