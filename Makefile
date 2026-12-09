@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help build deploy dry-run test lint format skills-list skills-add skills-update release
+.PHONY: help build deploy dry-run test lint format skills-list skills-add skills-update skills-restore release
 
 help: ## 顯示所有可用指令與說明
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-15s\033[0m %s\n", $$1, $$2}'
@@ -33,6 +33,9 @@ skills-add: ## 新增 Agent Skill (使用方式: make skills-add PKG=<source>)
 
 skills-update: ## 更新所有已安裝之 Agent Skills
 	npx skills update
+
+skills-restore: ## 依 skills-lock.json 還原第三方 Agent Skills 至 .agents/skills/ (新 clone 必要)
+	npx skills install --frozen-lockfile
 
 release: test ## 發布新版本並建立 Git Tag (使用方式: make release TAG=v0.1.0)
 	@if [ -z "$(TAG)" ]; then echo "錯誤：請指定 TAG 參數，例如 make release TAG=v0.1.0"; exit 1; fi

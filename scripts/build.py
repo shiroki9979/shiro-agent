@@ -22,6 +22,11 @@ CLAUDE_RESERVED_SKILL_NAME = "synced"
 CLAUDE_RESERVED_SKILL_PREFIX = "anthropic-skills"
 
 SKILL_ADDENDA_DIR = "skill-addenda"
+SKILLS_LOCK_FILE = "skills-lock.json"
+# 第三方技能不納入版控，新 clone 須先依 skills-lock.json 還原
+SKILLS_RESTORE_HINT = (
+    "Run 'make skills-restore' to restore third-party skills from skills-lock.json."
+)
 
 # claude.ai 依 plugin 名稱判斷覆蓋或新增，改名會在 web 端多出一份
 CLAUDE_PLUGIN_NAME = "shiro-agent"
@@ -129,8 +134,28 @@ def validate_skill_addenda(
         if origin != "third-party":
             raise ValueError(
                 f"Skill addendum '{skill_name}' has no matching third-party skill in '.agents/skills/'; "
-                "custom skills are edited directly."
+                f"custom skills are edited directly. {SKILLS_RESTORE_HINT}"
             )
+
+
+def validate_locked_skills_restored(
+    repo_root: Path, discovered_skills: dict[str, tuple[str, Path]]
+) -> None:
+    """skills-lock.json 列出的第三方技能皆須已還原，避免靜默編譯出缺漏的 dist/。"""
+    lock_file = repo_root / SKILLS_LOCK_FILE
+    if not lock_file.exists():
+        return
+    locked = json.loads(lock_file.read_text(encoding="utf-8")).get("skills", {})
+    missing = sorted(
+        name
+        for name in locked
+        if discovered_skills.get(name, (None, None))[0] != "third-party"
+    )
+    if missing:
+        raise FileNotFoundError(
+            f"Third-party skills listed in {SKILLS_LOCK_FILE} are missing from "
+            f"'.agents/skills/': {', '.join(missing)}. {SKILLS_RESTORE_HINT}"
+        )
 
 
 def append_skill_addendum(skill_md: Path, addendum_path: Path, repo_root: Path) -> None:
@@ -167,6 +192,7 @@ def write_skills(repo_root: Path, skills_out: Path) -> list[tuple[str, Path]]:
                     )
                 discovered_skills[skill_name] = ("third-party", skill_dir)
 
+    validate_locked_skills_restored(repo_root, discovered_skills)
     addenda = load_skill_addenda(repo_root)
     validate_skill_addenda(addenda, discovered_skills)
     for skill_name, (_, skill_dir) in discovered_skills.items():
@@ -199,7 +225,7 @@ def compile_skills(repo_root: Path, out_dir: Path) -> list[tuple[Path, Path]]:
             pairs.append((dest_item, deploy_path))
 
     # 同步 skills-lock.json 至全域 .agents 目錄
-    lock_file = repo_root / "skills-lock.json"
+    lock_file = repo_root / SKILLS_LOCK_FILE
     if lock_file.exists():
         dest_lock = out_dir / ".agents" / "skills-lock.json"
         process_file(lock_file, dest_lock, repo_root)
