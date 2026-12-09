@@ -81,6 +81,7 @@ Matt Pocock 技能體系定義了一套從構想到交付的標準工作流路�
 - **觸發情境**：壓力測試構想、檢驗設計邊界或任何包含 `grill` 觸發詞之場景。
 - **功能描述**：質詢機制的底層核心（Primitive）。將決策建模為「設計樹（Design Tree）」，按輪次（Rounds）推進「前沿邊界（Frontier）」。每輪一次性提出前提已滿足的全部問題，為每題編號並附上建議答案。環境事實由 Agent 自行查證，決策留給使用者裁定。
 - **輸入 / 輸出**：使用者構想或需求，輸出逐輪結構化問答與收斂後的決策清單。
+- **本地補充**：[skill-addenda/grilling.md](../skill-addenda/grilling.md) 於編譯時改寫每輪格式：標題只描述問題、取捨以表格呈現、建議置於每題最後，並以純文字粗體標記取代表情符號；整輪回覆「yes」即採納全部建議，未點名的題目採納建議，每輪開頭回顧上輪定案、收斂後另行確認全部決策；`grill-me` 與 `grill-with-docs` 經由 `grilling` 一併套用（[ADR-0004](adr/0004-append-local-addenda-to-third-party-skills.md)）。
 
 #### [`grill-me`](../.agents/skills/grill-me/SKILL.md)
 
