@@ -215,8 +215,30 @@ class TestBuild(unittest.TestCase):
                 with self.assertRaises(FileNotFoundError) as ctx:
                     compile_skills(self.root_dir, self.root_dir / "dist")
                 message = str(ctx.exception)
+                self.assertTrue(message.startswith("Run 'make skills-restore'"))
                 self.assertIn("absent", message)
-                self.assertIn("make skills-restore", message)
+                if case == "skill directory missing":
+                    self.assertNotIn("vendor-skill", message)
+                else:
+                    self.assertIn("vendor-skill", message)
+
+    def test_compile_skills_summarizes_many_missing_locked_skills(self):
+        # 整份名單會把還原指令淹沒；超過少量缺漏時只報數量
+        names = [f"skill-{index}" for index in range(9)]
+        self.lock_file.write_text(
+            json.dumps({"version": 1, "skills": {name: {} for name in names}}),
+            encoding="utf-8",
+        )
+
+        with self.assertRaises(FileNotFoundError) as ctx:
+            compile_skills(self.root_dir, self.root_dir / "dist")
+
+        self.assertEqual(
+            str(ctx.exception),
+            "Run 'make skills-restore' to restore third-party skills from "
+            "skills-lock.json. 9 skills listed in skills-lock.json are missing "
+            "from '.agents/skills/'.",
+        )
 
     def test_compile_skills_accepts_restored_third_party_skills_listed_in_lock(self):
         # Arrange
