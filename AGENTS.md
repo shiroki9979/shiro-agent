@@ -1,7 +1,7 @@
 # Agent 指南：shiro-agent
 
 > 建立日期：2026-08-24
-> 最後更新：2026-12-03
+> 最後更新：2026-12-09
 
 本專案為跨平台 AI 開發環境（Antigravity, Cursor, Claude 等）之設定檔、共用行為規範與 Agent Skills 集中管理庫。
 
@@ -25,6 +25,7 @@
 | 動作 | 指令 | 說明 |
 | :--- | :--- | :--- |
 | **執行測試** | `make test` | 執行單元測試套件（`uv run python -m unittest discover -s tests -p "test_*.py" -v`） |
+| **程式碼檢查** | `make lint`, `make format` | 以 ruff 執行靜態與格式檢查；`format` 自動修正（設定見 `pyproject.toml`，排除 `.agents/`、`archived-skills/`、`dist/` 與 Markdown） |
 | **編譯設定** | `make build` | 展開模板並聚合技能至 `dist/`，並產出可上傳 claude.ai 的 Claude Plugin（`dist/claude-plugin/shiro-agent.zip`） |
 | **預覽部署** | `make dry-run` | 模擬編譯與部署流程 |
 | **部署發布** | `make deploy` | 編譯並同步至全域系統路徑（`~/.agents`, `~/.gemini/config`, `~/.cursor`, `~/.claude`, `~/.codex`），自動產生 `.bak` |
@@ -44,7 +45,7 @@
    - 提議或新增 ADR 須滿足「難以逆轉、無脈絡下令人意外、源自真實取捨」三大門檻，並依循 [adr-writing](custom-skills/adr-writing/SKILL.md)；依據見 [ADR-0005](docs/adr/0005-keep-only-current-decisions-in-adrs.md)。
 3. **測試與品質把關**：
    - 修改 [scripts/build.py](scripts/build.py) 或核心編譯邏輯時，須遵循 TDD 流程並同步於 [tests/test_build.py](tests/test_build.py) 新增/維護測試案例。
-   - 提交任何變更前，一律執行 `make test` 確保測試通過。
+   - 提交任何變更前，一律執行 `make lint` 與 `make test` 確保檢查與測試通過。
 4. **溝通與行為原則**（詳見 [shared/identity.md](shared/identity.md)）：
    - 預設使用正體中文回覆。
    - 保持客觀、簡潔、直接切入重點；不使用表情符號。
