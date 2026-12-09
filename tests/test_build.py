@@ -248,11 +248,13 @@ class TestBuild(unittest.TestCase):
             (codex_instruction, DEFAULT_DEPLOY_PATHS["codex"] / "AGENTS.md"), pairs
         )
 
-    def test_rebuild_removes_deleted_skills_and_files_only_from_selected_target(self):
+    def test_rebuild_leaves_only_outputs_of_current_build(self):
         reference = self.custom_skill_dir / "reference.md"
         reference.write_text("Old reference", encoding="utf-8")
         out_dir = self.root_dir / "dist"
         compile_targets(["all"], self.root_dir, out_dir)
+        (out_dir / "renamed-target").mkdir()
+        (out_dir / "renamed-target" / "old.md").write_text("stale", encoding="utf-8")
 
         reference.unlink()
         shutil.rmtree(self.third_party_skill_dir)
@@ -262,7 +264,60 @@ class TestBuild(unittest.TestCase):
         self.assertFalse((skills_out / "vendor-skill").exists())
         self.assertFalse((skills_out / "custom-skill" / "reference.md").exists())
         self.assertTrue((skills_out / "custom-skill" / "SKILL.md").exists())
-        self.assertTrue((out_dir / "codex" / "AGENTS.md").exists())
+        self.assertFalse((out_dir / "codex").exists())
+        self.assertFalse((out_dir / "renamed-target").exists())
+
+    def test_build_reuses_output_directory_holding_only_known_targets(self):
+        out_dir = self.root_dir / "dist"
+        (out_dir / "codex").mkdir(parents=True)
+        (out_dir / "codex" / "old.md").write_text("stale", encoding="utf-8")
+
+        compile_targets(["skills"], self.root_dir, out_dir)
+
+        self.assertFalse((out_dir / "codex").exists())
+        self.assertTrue(
+            (out_dir / ".agents" / "skills" / "custom-skill" / "SKILL.md").exists()
+        )
+
+    def test_build_refuses_to_clear_unrecognized_output_directory(self):
+        out_dir = self.root_dir / "not-a-build-output"
+        out_dir.mkdir()
+        user_file = out_dir / "notes.txt"
+        user_file.write_text("keep me", encoding="utf-8")
+
+        with self.assertRaisesRegex(ValueError, "not a build output"):
+            compile_targets(["skills"], self.root_dir, out_dir)
+
+        self.assertEqual(user_file.read_text(encoding="utf-8"), "keep me")
+
+    def test_compile_skills_skips_hidden_files_and_bytecode_cache(self):
+        (self.custom_skill_dir / ".DS_Store").write_text("junk", encoding="utf-8")
+        (self.custom_skill_dir / ".scratch").mkdir()
+        (self.custom_skill_dir / ".scratch" / "draft.md").write_text(
+            "draft", encoding="utf-8"
+        )
+        cache_dir = self.custom_skill_dir / "scripts" / "__pycache__"
+        cache_dir.mkdir(parents=True)
+        (cache_dir / "tool.cpython-312.pyc").write_bytes(b"\x00")
+        (self.custom_skill_dir / "scripts" / "tool.py").write_text(
+            "print(1)\n", encoding="utf-8"
+        )
+        out_dir = self.root_dir / "dist"
+
+        pairs = compile_targets(["skills"], self.root_dir, out_dir)
+
+        skill_out = out_dir / ".agents" / "skills" / "custom-skill"
+        compiled = sorted(
+            p.relative_to(skill_out).as_posix()
+            for p in skill_out.rglob("*")
+            if p.is_file()
+        )
+        self.assertEqual(compiled, ["SKILL.md", "scripts/tool.py"])
+        self.assertFalse(
+            any(
+                "__pycache__" in str(src) or ".DS_Store" in str(src) for src, _ in pairs
+            )
+        )
 
     def test_compile_codex_instruction_to_codex_home(self):
         out_dir = self.root_dir / "dist"
