@@ -17,7 +17,7 @@
 | 官方定位與安裝 | [README][readme] 強調小而可組合的技能，列出需求對齊、共享語言、回饋迴圈與架構四類問題。CLI 安裝由 [skills.sh 套件頁][directory] 交叉確認；安裝量和星數不能作為效能或品質證據。 |
 | setup 是否必要 | [setup][setup] 明確要求其他工程技能首次使用前設定 issue tracker、triage labels、domain docs；沒有安裝 triage 時略過標籤。這是該套工程流程的前置配置，不是所有 Agent Skills 的格式要求。既有配置可直接維護，無須每次重跑。 |
 | 除錯技能名稱 | 現行 [SKILL.md][diagnose] 的正式名稱為 `diagnosing-bugs`，`diagnose` 是 description 中的觸發字；本 repo 的鎖定名稱亦為 `diagnosing-bugs`。文章 References 的連結已指向現行路徑。此結果只確認現況，不推定歷史上從未存在舊名稱。 |
-| TDD 的循環 | [上游 tdd][tdd] 與[本機 tdd](../.agents/skills/tdd/SKILL.md) 均要求一個測試、一個最小實作，經公開介面驗證；目前將重構放在 review 階段。README 仍以 red-green-refactor 概括，來源內存在粒度差異。本 repo 的 [AGENTS.md](../AGENTS.md) 明定 Red → Green → Refactor，研究不覆寫它。 |
+| TDD 的循環 | [上游 tdd][tdd] 與[鎖定版 tdd](https://github.com/mattpocock/skills/blob/5863806dd4e15c63174bee4e7515a4256792ecfa/skills/engineering/tdd/SKILL.md) 均要求一個測試、一個最小實作，經公開介面驗證；目前將重構放在 review 階段。README 仍以 red-green-refactor 概括，來源內存在粒度差異。本 repo 的 [AGENTS.md](../AGENTS.md) 明定 Red → Green → Refactor，研究不覆寫它。 |
 | 訪談與文件 | [grill-with-docs][grill] 僅組合 `grilling` 與 `domain-modeling`，以共享能力完成工作，無須在 wrapper 複製兩套流程。 |
 | 架構改善 | [架構技能][architecture] 先依指定範圍或近期變更熱點探索，再交付候選方案 HTML 報告，待選定方案後討論；不是掃描後直接全面重構。README 建議每隔幾天使用，但這是作者建議頻率，非執行門檻。 |
 | skills.sh | [套件頁][directory] 可驗證安裝入口與當時清單；頁面是動態索引，不足以證明某篇舊文當時的技能集合。 |
@@ -41,7 +41,7 @@
 | :--- | :--- |
 | 專案初始化 | 已有 [issue tracker](agents/issue-tracker.md)、[triage labels](agents/triage-labels.md)、[domain docs](agents/domain.md) 與 AGENTS 入口，這次研究無須重新執行 setup。 |
 | 領域詞彙檔 | 上游 [1.3.0 變更紀錄][changes] 將 `CONTEXT.md` 改稱 `GLOSSARY.md`；本機部分技能也已使用新名，本 repo 已於 2026-11-06 將術語表遷移為 [GLOSSARY.md](../GLOSSARY.md)，並同步 [AGENTS.md](../AGENTS.md) 與 domain 設定。 |
-| 寫作準則 | 與既有 [writing-for-agents](../.agents/skills/writing-for-agents/SKILL.md) 和 [skill-creator](../.agents/skills/skill-creator/SKILL.md) 對照，提煉本 repo 的實務指南，不改寫第三方技能或增加同名技能。 |
+| 寫作準則 | 與既有 [writing-for-agents](https://github.com/mattpocock/skills/blob/5863806dd4e15c63174bee4e7515a4256792ecfa/skills/productivity/writing-for-agents/SKILL.md) 和 [skill-creator](https://github.com/anthropics/skills/blob/e4bb5d960d87126ff3b3a8af1a104b7db67560ba/skills/skill-creator/SKILL.md) 對照，提煉本 repo 的實務指南，不改寫第三方技能或增加同名技能。 |
 | 路徑與平台差異 | 沿用 [探索路徑研究](agent-skill-paths-research.md)；斜線指令是示意，不代表每個 Target Agent 的呼叫介面相同。上游 [1.2.0／1.3.0 變更紀錄][changes] 也區分 Codex metadata 與 Claude frontmatter，並修正跨技能呼叫。 |
 
 ## 來源與查閱紀錄

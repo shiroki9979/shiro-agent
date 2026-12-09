@@ -15,7 +15,7 @@
 shiro-agent/
 ├── custom-skills/            # 自有自建 Agent Skills (原始碼目錄，支援 include 模板展開)
 ├── archived-skills/          # 已封存的自建 Skills (不參與編譯與部署)
-├── .agents/skills/           # 第三方外部 Agent Skills (由 npx skills 管理)
+├── .agents/skills/           # 第三方外部 Agent Skills (不納入版控，make skills-restore 依 lock 檔還原)
 ├── skill-addenda/            # Skill Addendum：第三方 Skills 的本地補充段落 (編譯時附加至 SKILL.md)
 ├── configs/                  # 各 Agent 專屬設定與模板
 │   ├── antigravity/          # Antigravity 設定 (rules, mcp, hooks)
@@ -54,6 +54,7 @@ make build         # 重建 dist/ 的目標產物 (聚合 custom-skills 與 .age
 make deploy        # 部署至全域系統路徑，並清理已失去來源的受管檔案
 make dry-run       # 預覽編譯與部署
 make test          # 執行單元測試
+make skills-restore  # 依 skills-lock.json 還原第三方 Agent Skills（新 clone 必要）
 make skills-list   # 列出已安裝之第三方 Agent Skills
 make skills-add PKG=<source>  # 新增第三方 Agent Skill
 make skills-update # 更新第三方 Agent Skills
@@ -140,7 +141,15 @@ uv run python scripts/build.py --target cursor --deploy
 
 #### 第三方技能（Third-party Skills）
 
-全面相容社群標準 Agent Skills CLI（`npx skills`）生態：
+全面相容社群標準 Agent Skills CLI（`npx skills`）生態。
+
+第三方技能檔案不納入版控：部分上游授權（例如 `anthropics/skills` 的 `docx`、`pdf`、`pptx`、`xlsx`）不允許重新散布，因此 repo 只保留 [`skills-lock.json`](skills-lock.json) 作為來源、commit 與雜湊紀錄。新 clone 後先還原，否則 `make build` 會列出缺少的技能並中斷：
+
+```bash
+make skills-restore   # 等同 npx skills install --frozen-lockfile，需 Node.js
+```
+
+新增與更新：
 
 ```bash
 # 使用 Makefile 新增

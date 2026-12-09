@@ -188,8 +188,51 @@ class TestBuild(unittest.TestCase):
                     f"Skill addendum '{skill_name}' has no matching third-party skill in '.agents/skills/'",
                     str(ctx.exception),
                 )
+                self.assertIn("make skills-restore", str(ctx.exception))
 
                 addendum.unlink()
+
+    def test_compile_skills_requires_third_party_skills_listed_in_lock(self):
+        # 第三方技能不納入版控；新 clone 未還原時應中斷並指向還原指令
+        cases = {
+            "skill directory missing": lambda: None,
+            "third-party root missing": lambda: shutil.rmtree(
+                self.root_dir / ".agents"
+            ),
+        }
+        for case, arrange in cases.items():
+            with self.subTest(case=case):
+                # Arrange
+                self.lock_file.write_text(
+                    json.dumps(
+                        {"version": 1, "skills": {"vendor-skill": {}, "absent": {}}}
+                    ),
+                    encoding="utf-8",
+                )
+                arrange()
+
+                # Act / Assert
+                with self.assertRaises(FileNotFoundError) as ctx:
+                    compile_skills(self.root_dir, self.root_dir / "dist")
+                message = str(ctx.exception)
+                self.assertIn("absent", message)
+                self.assertIn("make skills-restore", message)
+
+    def test_compile_skills_accepts_restored_third_party_skills_listed_in_lock(self):
+        # Arrange
+        self.lock_file.write_text(
+            json.dumps({"version": 1, "skills": {"vendor-skill": {}}}),
+            encoding="utf-8",
+        )
+
+        # Act
+        compile_skills(self.root_dir, self.root_dir / "dist")
+
+        # Assert
+        vendor_dest = (
+            self.root_dir / "dist" / ".agents" / "skills" / "vendor-skill" / "SKILL.md"
+        )
+        self.assertTrue(vendor_dest.exists())
 
     def test_compile_targets_all_includes_dot_agents_skills(self):
         out_dir = self.root_dir / "dist"

@@ -16,7 +16,7 @@ _Avoid_: 插件（Plugin）、工具（Tool）、擴充（Extension）、動作�
 _Avoid_: 內部插件（Internal plugin）、本機技能（Local skill）、私有工具（Private tool）
 
 **Third-party Skill**:
-透過 Agent Skills CLI 安裝並記錄於 `skills-lock.json`、存放於 `.agents/skills/` 的外部社群技能。
+透過 Agent Skills CLI 安裝並記錄於 `skills-lock.json`、存放於 `.agents/skills/` 的外部社群技能；檔案不納入版控，依 lock 檔還原。
 _Avoid_: 外部依賴（External dependency）、第三方套件（Third-party package）
 
 **Skill Addendum**:
