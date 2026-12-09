@@ -4,19 +4,19 @@ These amendments come from the local skill build and take precedence over the st
 
 ### Round format
 
-Format a round like so, in place of the upstream round format and its markers:
+Use exactly this round format in place of the one above; each question starts with its bold `Q` line and ends with its bold Recommendation line:
 
 ```
 **Q1 - <question title>**
 
-<question body: the decision and its context, asked as an open question>
+<the decision and its context, ending in an open question>
 
 | Option | Pros | Costs / risks | Fits when |
 | :--- | :--- | :--- | :--- |
 | A. <option> | ... | ... | ... |
 | B. <option> | ... | ... | ... |
 
-**Recommendation:** B. <reason>
+**Recommendation:** B (<option name>). <reason>
 
 ---
 
@@ -26,13 +26,17 @@ Format a round like so, in place of the upstream round format and its markers:
 ```
 
 - **Title**: names the decision as a neutral topic ("Storage engine for session state"), so the user meets the question before any answer.
-- **Wording**: this replaces "Word each question so "yes" accepts your recommended answer." Ask in the body as an open question ("Which storage engine should hold session state?"). A "yes" maps to the Recommendation line, so the question itself stays open.
-- **Body**: with two or more discrete options (a go/no-go counts: "do it" vs "leave as is"), use the table, one row per option. The options then live only in the table rows, and the prose above carries the decision and its context. A question that confirms a single path, or asks for an open value, keeps a prose body.
-- **Table**: every row is weighted alike, in plain text; the recommendation lives only in the Recommendation line. Pros = what the option gains; Costs / risks = what it costs or could break; Fits when = the conditions under which it is the right choice, in general terms. One line per cell.
-- **Recommendation**: closes each question, and is the first place the recommended answer appears. With a table, it names its option by letter.
-- **Markers**: plain bold text, exactly as in this section's template.
-- **Labels**: translate the template labels into the session's reply language (選項｜優點｜成本／風險｜適用情境, **建議：**), keeping the structure.
+- **Wording**: this replaces `Word each question so "yes" accepts your recommended answer.` Ask openly ("Which storage engine should hold session state?").
+- **Body**: whenever the body weighs alternatives or trade-offs (a go/no-go, or candidate values for an open value, included), put them in the table, one row per option; the prose above the table carries only the decision and its context. A prose-only body fits a question with nothing to weigh, such as confirming a fact you looked up or asking for a name.
+- **Table**: write every row in the same plain style and level of detail. Fits when states conditions generically ("many processes share it, heavy writes"); whether this project meets them is judged only in the Recommendation line.
+- **Recommendation**: closes each question, and is the first place the recommended answer appears. With a table, it names its option by letter and name.
+- **Labels**: in the session's reply language, the column headers become 選項、優點、成本／風險、適用情境 and the closing label becomes **建議：**; `Q1`-style numbers and option letters stay as they are.
+- **Companion skills**: questions a companion skill raises (glossary conflicts, ADR offers) join the current round as numbered questions in this format.
 
 ### Answers
 
-A bare "yes" to the whole round accepts every Recommendation in it. An answer that names some questions ("Q2: A") settles those, and every question it leaves unnamed takes its Recommendation. Ask again only when an answer is ambiguous.
+- A bare "yes" to the whole round accepts every Recommendation in it. An answer that names some questions ("Q2: A") settles those, and every question it leaves unnamed takes its Recommendation.
+- A reply made only of questions or pushback settles nothing yet: respond, then wait for answers to the round. In a mixed reply, the questions it pushes back on stay open.
+- A "no" without an alternative on a prose question counts as ambiguous: ask again.
+- Open the next round with a one-line recap of what the previous answer settled, marking which questions took their Recommendation by default.
+- When the frontier is empty, list every settled decision and ask the user to confirm the shared understanding as a separate step.
