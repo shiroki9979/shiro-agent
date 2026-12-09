@@ -12,6 +12,10 @@ Read [`../implement-spec/SKILL.md`](../implement-spec/SKILL.md) and follow it, w
 
 ## Overrides
 
+### Integration worktree
+
+Create the integration branch in a new git worktree, unless the user names another place. Every merge into the integration branch and the full test run happen in that worktree, so the checkout you started in stays as it was. Implementer worktrees are cleaned up as usual; the integration worktree stays for the reviewer.
+
 ### Unreviewed finish
 
 The integration branch is finished by the full test run below, in place of the code review and its fix-up implementer subagent. Leave review reports out of every output.
@@ -21,9 +25,13 @@ The integration branch is finished by the full test run below, in place of the c
 Once every ticket is merged into the integration branch, run the project's full test suite on it. Find the command where the project documents it (agent instructions, `Makefile`, CI config).
 
 - **Green**: go on to the hand-off.
-- **Red**: dispatch a fresh implementer subagent to make it green, pointing it at the failing output. Allow at most 2 fix rounds. Still red after the second: stop, and report the failing tests and the fixes attempted.
+- **Red**: dispatch a fresh implementer subagent to make it green, pointing it at the failing output. Allow at most 2 fix rounds. Still red after the second: stop, and report the failing tests and the fixes attempted alongside the final report.
 
 ### Hand-off
 
 - **Draft PR exists**: rewrite its body to describe the final implementation, keeping the closing references. The PR stays a draft.
-- **No draft PR**: the tickets stay open. Comment on each one with the integration branch name, then report the integration branch.
+- **No draft PR**: the tickets stay open. Comment on each one with the integration branch name.
+
+### Final report
+
+Every run ends with a report naming the integration branch and the integration worktree path, whether the run finished green or stopped red.
