@@ -1,7 +1,7 @@
 # shiro-agent
 
 > 建立日期：2026-08-22
-> 最後更新：2026-12-09
+> 最後更新：2026-12-10
 
 個人多 Agent（Antigravity, Codex, Cursor, Claude 等）設定與 Skills 管理庫。
 
@@ -37,6 +37,7 @@ shiro-agent/
 ├── AGENTS.md                 # 專案 Agent 開發與行為指引
 ├── GLOSSARY.md               # 領域術語表 (Domain Language & Glossary)
 ├── skills-lock.json          # 第三方 Skills 來源、雜湊與鎖定檔
+├── LICENSE                   # MIT License (僅涵蓋本 repo 自有內容)
 ├── pyproject.toml            # uv / Python 專案定義
 └── Makefile                  # 快捷開發與部署指令
 ```
@@ -174,3 +175,11 @@ make test
 # 或直接使用 uv
 uv run python -m unittest discover -s tests -p "test_*.py" -v
 ```
+
+---
+
+## 授權
+
+本 repo 自有內容（`scripts/`、`tests/`、`shared/`、`custom-skills/`、`skill-addenda/`、`configs/`、`docs/` 等）以 [MIT License](LICENSE) 授權。
+
+第三方 Agent Skills 不在此授權範圍內：檔案不納入版控、不隨本 repo 散布，依 [`skills-lock.json`](skills-lock.json) 記錄的上游來源還原，並適用各自上游的授權（例如 `anthropics/skills` 的 `docx`、`pdf`、`pptx`、`xlsx` 為 source-available，禁止重新散布）。`make build` 產出的 `dist/` 會混入第三方內容，散布前需自行確認相應授權。
