@@ -3,6 +3,8 @@ name = "shiro-agent"
 version = "0.1.0"
 description = "Personal agent configurations, shared rules, and skills manager"
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.10"
 dependencies = []
 
