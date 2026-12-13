@@ -8,8 +8,8 @@
       "sourceType": "github"
     },
     "ask-matt": {
-      "commit": "9169c92c5e536f285f006f878095963b4afc675e",
-      "computedHash": "516f7650d0077f3f473aa21f3cdda6d7525c06c1163dfd7ce152405a8bac52e5",
+      "commit": "7dd7987c1ed67ba8703b93955830fc755546ec21",
+      "computedHash": "e653ea2535f029528ffbc15f3380a530b860c330dcae274199b4132b2adcd877",
       "skillPath": "skills/engineering/ask-matt/SKILL.md",
       "source": "mattpocock/skills",
       "sourceType": "github"
@@ -57,8 +57,8 @@
       "sourceType": "github"
     },
     "diagram-design": {
-      "commit": "28471cd234817497e551aac4bbbdd4120ea800ef",
-      "computedHash": "b7fe97d87d67fbdf268abc47d3fa46fdf9228c4df8a13f2346f0116e11426240",
+      "commit": "bf8074d0449c4a1a959053a9362a2de6feb064c2",
+      "computedHash": "67c2f1f4e927406bc0ef98af5e582461aa6db8acb78596614b9f0b4b8b1056ca",
       "skillPath": "skills/diagram-design/SKILL.md",
       "source": "cathrynlavery/diagram-design",
       "sourceType": "github"
@@ -120,8 +120,8 @@
       "sourceType": "github"
     },
     "grilling": {
-      "commit": "9169c92c5e536f285f006f878095963b4afc675e",
-      "computedHash": "2ec305e94fd9cc7fb73af2d068c70ab9afe7f9a90d5a0dfb982b00a8f8f350a3",
+      "commit": "7dd7987c1ed67ba8703b93955830fc755546ec21",
+      "computedHash": "d5a97de4772ce8bd340be2870235fe94a0c97ec19cfb33f1d9459d59a9dbbd40",
       "skillPath": "skills/productivity/grilling/SKILL.md",
       "source": "mattpocock/skills",
       "sourceType": "github"
@@ -218,15 +218,15 @@
       "sourceType": "github"
     },
     "ponytail-help": {
-      "commit": "96608e078b2d5ea607c5c3b8b5a54d1c1fba6846",
-      "computedHash": "decfe28950443ddc04cf06badab1ebe325d149bc7dccdd3ce43ff8be27d92103",
+      "commit": "5cc61361772831d090f2f4c37129580d3be692ff",
+      "computedHash": "9e9a4a4b9a6f2b10d136e3336f06ed8cbcde047c96e585b010d5e2ca2df15bbd",
       "skillPath": "skills/ponytail-help/SKILL.md",
       "source": "dietrichgebert/ponytail",
       "sourceType": "github"
     },
     "ponytail-review": {
-      "commit": "96608e078b2d5ea607c5c3b8b5a54d1c1fba6846",
-      "computedHash": "fe7b781db99ce79d931cdc798b3fbccd84b82538de4a3fc5f6d9d466946d1458",
+      "commit": "5cc61361772831d090f2f4c37129580d3be692ff",
+      "computedHash": "d3129d8175cfd80911ffae9c0ee8685688a679dbe5c02428fc2bbce6de8e900d",
       "skillPath": "skills/ponytail-review/SKILL.md",
       "source": "dietrichgebert/ponytail",
       "sourceType": "github"
@@ -274,8 +274,8 @@
       "sourceType": "github"
     },
     "setup-matt-pocock-skills": {
-      "commit": "9169c92c5e536f285f006f878095963b4afc675e",
-      "computedHash": "753a3b872e236163943fee66ca797cd74cd98539904da1db5e544c8c25a57f07",
+      "commit": "7dd7987c1ed67ba8703b93955830fc755546ec21",
+      "computedHash": "3262bb8a8f956e7f74d86739fdba726eef9fe0db5036d52cfe712d2b29cbe557",
       "skillPath": "skills/engineering/setup-matt-pocock-skills/SKILL.md",
       "source": "mattpocock/skills",
       "sourceType": "github"
@@ -316,8 +316,8 @@
       "sourceType": "github"
     },
     "tdd": {
-      "commit": "5863806dd4e15c63174bee4e7515a4256792ecfa",
-      "computedHash": "e3e0f78ff1c2d52ffefa0378baa1e80e129d359288cf9a56f4e59afcd2aac86c",
+      "commit": "7dd7987c1ed67ba8703b93955830fc755546ec21",
+      "computedHash": "bffd3030bb0bf970d839dbff3e643492a45932d2a33e61edc8f193f4f69159a1",
       "skillPath": "skills/engineering/tdd/SKILL.md",
       "source": "mattpocock/skills",
       "sourceType": "github"
@@ -372,8 +372,8 @@
       "sourceType": "github"
     },
     "wayfinder": {
-      "commit": "9169c92c5e536f285f006f878095963b4afc675e",
-      "computedHash": "1759f6f809537f973152b04fef4f4391fae0cf488051426af68c247e1a7f3e11",
+      "commit": "7dd7987c1ed67ba8703b93955830fc755546ec21",
+      "computedHash": "9cdc4c61a585c02b7b763f9961556c8404980e16d6901c1707e87ac84f67164c",
       "skillPath": "skills/engineering/wayfinder/SKILL.md",
       "source": "mattpocock/skills",
       "sourceType": "github"
