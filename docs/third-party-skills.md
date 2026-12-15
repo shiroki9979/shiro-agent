@@ -1,7 +1,7 @@
 # 第三方 Agent Skills 功能與架構參考手冊
 
 建立日期：2026-08-24  
-最後更新：2026-12-09
+最後更新：2026-12-15
 本文件詳細彙整透過社群標準 CLI（`npx skills` / [skills-lock.json](../skills-lock.json)）安裝之 62 個第三方 Agent Skills。內容涵蓋套件來源、觸發情境、運作機制、輸出產物與核心工作流程。
 
 第三方技能檔案不納入版控：[skills-lock.json](../skills-lock.json) 是唯一來源紀錄，新 clone 後執行 `make skills-restore` 還原至本機 `.agents/skills/`。下方技能連結指向 lock 檔鎖定 commit 的上游 `SKILL.md`。
@@ -183,7 +183,7 @@ Matt Pocock 技能體系定義了一套從構想到交付的標準工作流路�
 - **來源**：`mattpocock/skills` (`skills/in-progress/implement-spec/`)
 - **觸發情境**：需要並行交付整份包含多工單任務圖（Task Graph）之完整規格時。
 - **功能描述**：多代理協同模式。解析工單相依關係，建立 Draft PR，利用背景 Sub-agents 在獨立 Git Worktree 中並行實作前沿（Frontier）工單，透過 Merger Agent 逐步合併至 PR 分支，最後統整執行 `code-review`。
-- **相依自建技能**：[custom-skills/implement-spec-without-review](../custom-skills/implement-spec-without-review/SKILL.md) 讀取本技能並以行為描述覆寫收尾（不執行 `code-review`、改跑完整測試、PR 保持 draft）；`make skills-update` 更新本技能後，須確認覆寫仍對應上游的收尾行為。
+- **相依自建技能**：[custom-skills/implement-spec-without-review](../custom-skills/implement-spec-without-review/SKILL.md) 讀取本技能並以行為描述覆寫收尾（不執行 `code-review`、改跑完整測試、PR 保持 draft 並於標題與內文標示未經 `code-review`）；`make skills-update` 更新本技能後，須確認覆寫仍對應上游的收尾行為。
 
 #### [`tdd`](https://github.com/mattpocock/skills/blob/5863806dd4e15c63174bee4e7515a4256792ecfa/skills/engineering/tdd/SKILL.md)
 

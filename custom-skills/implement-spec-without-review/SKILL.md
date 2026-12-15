@@ -20,6 +20,20 @@ Create the integration branch in a new git worktree, unless the user names anoth
 
 The integration branch is finished by the full test run below, in place of the code review and its fix-up implementer subagent. Leave review reports out of every output.
 
+### Unreviewed marking
+
+Every PR this run opens or edits is marked unreviewed from the moment it opens:
+
+- **Title**: prefixed with `[Unreviewed]`, as in `[Unreviewed] Add export command`.
+- **Body**: starts with this notice, kept every time the body is rewritten:
+
+  ```markdown
+  > [!WARNING]
+  > **Unreviewed**: this PR has not been through `/shiro-agent:code-review`. Remove this notice and the `[Unreviewed]` title prefix once that review is done.
+  ```
+
+Before the final report, read the PR back and confirm both the title prefix and the notice are present.
+
 ### Full test run
 
 Once every ticket is merged into the integration branch, run the project's full test suite on it. Find the command where the project documents it (agent instructions, `Makefile`, CI config). If no documented command exists, skip the run and mark the integration branch **unverified** in the final report.
@@ -30,7 +44,7 @@ Once every ticket is merged into the integration branch, run the project's full 
 
 ### Hand-off
 
-- **Draft PR exists**: rewrite its body to describe the final implementation, keeping the closing references. The PR stays a draft.
+- **Draft PR exists**: rewrite its body to describe the final implementation, keeping the unreviewed notice and the closing references. The PR stays a draft.
 - **No draft PR**: push the integration branch. The tickets stay open; comment on each one with the integration branch name.
 
 ### Final report
