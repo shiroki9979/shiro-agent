@@ -259,9 +259,9 @@
 - 新 session 一律以 `--session-id=<uuid>` 預先指定 ID，`failed`、`timeout` 報告都會帶出，可用於續接。
 - `failed` 報告寫入錯誤物件的 `cwd` 與部分回覆（`text`）。
 - 成功判定加上 `stopReason == "end_turn"`；讀 ID 時以 `sessionId` 為主、`session_id` 為備援。
-- 預設 worktree 傳 `--worktree-ref=HEAD`，從乾淨的 HEAD 建立；SKILL.md 改以 `grok worktree rm` 清除。
-- 逾時改為對行程群組送 SIGTERM，等 10 秒後送 SIGKILL。
-- 第 6 項 `json` 格式到達 `--max-turns` 時的 `subtype` 值未再查證；腳本在沒有 `message`、`error` 時改報 `subtype`，不依賴其確切值。
+- 預設 worktree 傳 `--worktree-ref=<派工時的 commit>`，從乾淨的 commit 建立，報告附 `base_commit` 供清理時比對；SKILL.md 改以 `grok worktree rm` 清除。
+- 逾時改為對行程群組送 SIGTERM，等 30 秒後送 SIGKILL：文件要求 harness 等待超過 `docker stop` 的 10 秒（本機 grok 2.0.21 內嵌文件 `14-headless-mode.md`）。
+- 第 6 項已查證：`json` 格式提早結束（取消、到達回合上限、hook 停止）時為 `"subtype": "error"`，沒有 `errors`（本機 grok 2.0.21 內嵌文件 `14-headless-mode.md`）。腳本在沒有 `message`、`error` 時，錯誤訊息改為 `subtype` 加上 `stopReason`。
 
 ## 官方來源
 

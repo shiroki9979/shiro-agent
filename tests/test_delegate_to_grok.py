@@ -40,8 +40,11 @@ Available models:
 """
 
 
+HEAD_SHA = "0b4d20b30e8f19cf1394be338eda364c79722447"
+
+
 class FakeRunner:
-    """Answers `grok models` like Grok 2.0.21 and records every other run."""
+    """Answers `grok models` and `git rev-parse`, and records grok runs."""
 
     def __init__(
         self,
@@ -50,16 +53,24 @@ class FakeRunner:
         stderr="",
         raises=None,
         models_stdout=GROK_MODELS_STDOUT,
+        git_returncode=0,
     ):
         self.returncode = returncode
         self.stdout = stdout
         self.stderr = stderr
         self.raises = raises
         self.models_stdout = models_stdout
+        self.git_returncode = git_returncode
         self.model_lookups = 0
+        self.git_calls = []
         self.calls = []
 
     def __call__(self, command, env, timeout):
+        if command[0] == "git":
+            self.git_calls.append(command)
+            if self.git_returncode != 0:
+                return self.git_returncode, "", "fatal: not a git repository"
+            return 0, f"{HEAD_SHA}\n", ""
         if command[1:] == ["models"]:
             self.model_lookups += 1
             return 0, self.models_stdout, ""
@@ -144,22 +155,44 @@ class TestDelegateCommand(unittest.TestCase):
 
         self.assertEqual(flag_value(runner.command, "-p"), "-fix the flaky test")
 
-    def test_default_worktree_starts_clean_from_head(self):
+    def test_default_worktree_starts_clean_from_the_current_commit(self):
         runner = FakeRunner(stdout=grok_result())
 
-        run_main(["--cwd", "/repo", "task"], runner)
+        _, report = run_main(["--cwd", "/repo", "task"], runner)
 
         self.assertTrue(
             flag_value(runner.command, "--worktree").startswith("delegate-")
         )
-        self.assertEqual(flag_value(runner.command, "--worktree-ref"), "HEAD")
+        self.assertEqual(flag_value(runner.command, "--worktree-ref"), HEAD_SHA)
+        self.assertEqual(report["base_commit"], HEAD_SHA)
+        self.assertEqual(runner.git_calls[0][:3], ["git", "-C", "/repo"])
+
+    def test_cwd_outside_git_reports_failure_without_running_grok(self):
+        runner = FakeRunner(stdout=grok_result(), git_returncode=128)
+
+        exit_code, report = run_main(["--cwd", "/tmp/plain", "task"], runner)
+
+        self.assertEqual(exit_code, 1)
+        self.assertEqual(report["status"], "failed")
+        self.assertIn("--no-worktree", report["error"])
+        self.assertEqual(runner.calls, [])
+
+    def test_task_after_double_dash_may_look_like_an_option(self):
+        for task in ["-fix", "-h"]:
+            runner = FakeRunner(stdout=grok_result())
+
+            exit_code, _ = run_main(["--cwd", "/repo", "--", task], runner)
+
+            self.assertEqual(exit_code, 0)
+            self.assertEqual(flag_value(runner.command, "-p"), task)
 
     def test_no_worktree_runs_in_cwd_directly(self):
         runner = FakeRunner(stdout=grok_result())
 
-        run_main(["--cwd", "/repo", "--no-worktree", "fix typo"], runner)
+        _, report = run_main(["--cwd", "/repo", "--no-worktree", "fix typo"], runner)
 
         self.assertFalse(any(p.startswith("--worktree") for p in runner.command))
+        self.assertNotIn("base_commit", report)
 
     def test_resume_stays_in_previous_worktree_instead_of_opening_new_one(self):
         runner = FakeRunner(stdout=grok_result())
@@ -219,6 +252,7 @@ class TestDelegateCommand(unittest.TestCase):
         self.assertEqual(
             announcement["worktree"], flag_value(runner.command, "--worktree")
         )
+        self.assertEqual(announcement["base_commit"], HEAD_SHA)
 
     def test_child_process_is_marked_as_delegated(self):
         runner = FakeRunner(stdout=grok_result())
@@ -293,8 +327,11 @@ class TestDelegateResult(unittest.TestCase):
             report["session_id"], flag_value(runner.command, "--session-id")
         )
 
-    def test_error_result_with_zero_exit_reports_failure(self):
-        stdout = grok_result(subtype="error_max_turns", is_error=True)
+    def test_turn_limit_with_zero_exit_reports_failure_naming_stop_reason(self):
+        # The json format reports an early end as subtype "error", no errors.
+        stdout = grok_result(
+            subtype="error", is_error=True, stopReason="max_turn_requests"
+        )
         exit_code, report = run_main(
             ["--cwd", "/repo", "task"], FakeRunner(stdout=stdout)
         )
@@ -302,7 +339,7 @@ class TestDelegateResult(unittest.TestCase):
         self.assertEqual(exit_code, 1)
         self.assertEqual(report["status"], "failed")
         self.assertEqual(report["session_id"], "s-1")
-        self.assertIn("error_max_turns", report["error"])
+        self.assertIn("max_turn_requests", report["error"])
 
     def test_unparseable_output_reports_failure_with_stderr(self):
         exit_code, report = run_main(
@@ -425,6 +462,12 @@ def kill_quietly(pid):
         os.kill(pid, 9)
     except ProcessLookupError:
         pass
+
+
+class TestTerminationGrace(unittest.TestCase):
+    def test_grace_exceeds_the_10s_grok_needs_to_save_its_session(self):
+        # Grok's headless docs: wait longer than docker stop's 10 s.
+        self.assertGreater(delegate.TERMINATE_GRACE_SECONDS, 10)
 
 
 @unittest.skipUnless(hasattr(os, "killpg"), "process groups are POSIX-only")

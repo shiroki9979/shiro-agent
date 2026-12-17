@@ -25,7 +25,10 @@ DEFAULT_TIMEOUT_SECONDS = 3600
 DEFAULT_EFFORT = "high"
 MODEL_LOOKUP_TIMEOUT_SECONDS = 60
 DEFAULT_MODEL_LINE = re.compile(r"^Default model:\s*(\S+)", re.MULTILINE)
-TERMINATE_GRACE_SECONDS = 10
+# Grok's headless docs: wait longer than docker stop's 10 s before SIGKILL,
+# or the session may not be saved up to its last finished tool call.
+TERMINATE_GRACE_SECONDS = 30
+GIT_TIMEOUT_SECONDS = 30
 SUCCESS_STOP_REASON = "end_turn"
 WORKTREE_PREFIX = "delegate-"
 WORKTREE_SUFFIX_LENGTH = 8
@@ -37,6 +40,7 @@ EXIT_REFUSED = 2
 class Dispatch(NamedTuple):
     session_id: str
     worktree: str | None
+    base_commit: str | None
     model: str
     effort: str
 
@@ -66,9 +70,14 @@ def _delegate(args, env, run):
     child_env = {**env, DEPTH_ENV: "1"}
     try:
         model = args.model or lookup_default_model(grok_bin, child_env, run)
+        base_commit = (
+            resolve_base_commit(args.cwd, child_env, run)
+            if _opens_worktree(args)
+            else None
+        )
     except DispatchError as error:
         return _failure(None, str(error))
-    dispatch = plan_dispatch(args, model)
+    dispatch = plan_dispatch(args, model, base_commit)
     _announce(dispatch)
     command = build_command(args, dispatch, grok_bin)
     return _run_grok(command, dispatch, child_env, args.timeout, run)
@@ -90,12 +99,39 @@ def _model_lookup_error(reason):
     return f"cannot determine grok's default model ({reason}); pass --model"
 
 
-def plan_dispatch(args, model):
+def _opens_worktree(args):
+    return not args.resume and not args.no_worktree
+
+
+def resolve_base_commit(cwd, env, run):
+    """Pin the new worktree to the commit checked out now.
+
+    The cleanup check compares the worktree against this commit; a branch
+    grok creates there would hide its commits from a branch-based check.
+    """
+    command = ["git", "-C", cwd, "rev-parse", "HEAD"]
+    try:
+        exit_code, stdout, stderr = run(command, env, GIT_TIMEOUT_SECONDS)
+    except (OSError, subprocess.TimeoutExpired) as error:
+        raise DispatchError(_base_commit_error(cwd, error)) from error
+    if exit_code != 0:
+        raise DispatchError(_base_commit_error(cwd, stderr.strip()))
+    return stdout.strip()
+
+
+def _base_commit_error(cwd, reason):
+    return (
+        f"cannot read the HEAD commit of {cwd!r} ({reason}); a worktree needs "
+        "a git repository with at least one commit, otherwise pass --no-worktree"
+    )
+
+
+def plan_dispatch(args, model, base_commit):
     effort = args.effort or DEFAULT_EFFORT
     if args.resume:
-        return Dispatch(args.resume, None, model, effort)
-    worktree = None if args.no_worktree else _new_worktree_name()
-    return Dispatch(str(uuid.uuid4()), worktree, model, effort)
+        return Dispatch(args.resume, None, None, model, effort)
+    worktree = _new_worktree_name() if base_commit else None
+    return Dispatch(str(uuid.uuid4()), worktree, base_commit, model, effort)
 
 
 def _announce(dispatch):
@@ -138,7 +174,10 @@ def _session_flags(resume, session):
     if session.worktree:
         # Without a ref grok copies the checkout's uncommitted changes, which
         # would mix them into the diff the caller reviews as grok's work.
-        flags += [f"--worktree={session.worktree}", "--worktree-ref=HEAD"]
+        flags += [
+            f"--worktree={session.worktree}",
+            f"--worktree-ref={session.base_commit}",
+        ]
     return flags
 
 
@@ -236,17 +275,27 @@ def _load_payload(stdout):
 
 def _find_error(exit_code, payload):
     if exit_code != 0 or _is_error_payload(payload):
-        return (
-            payload.get("message")
-            or payload.get("error")
-            or payload.get("subtype")
-            or f"grok exited with code {exit_code}"
-        )
-    stop_reason = payload.get("stopReason") or payload.get("stop_reason")
+        return _describe_error(exit_code, payload)
+    stop_reason = _stop_reason(payload)
     if stop_reason != SUCCESS_STOP_REASON:
         # Grok's docs: treat an unrecognized stop reason as not a success.
         return f"grok stopped with {stop_reason!r}, not {SUCCESS_STOP_REASON!r}"
     return None
+
+
+def _describe_error(exit_code, payload):
+    detail = payload.get("message") or payload.get("error")
+    if detail:
+        return detail
+    # An early end (turn limit, cancel, hook) is only subtype "error" in the
+    # json format; the stop reason is what tells them apart.
+    summary = payload.get("subtype") or f"grok exited with code {exit_code}"
+    stop_reason = _stop_reason(payload)
+    return f"{summary} (stopReason {stop_reason!r})" if stop_reason else summary
+
+
+def _stop_reason(payload):
+    return payload.get("stopReason") or payload.get("stop_reason")
 
 
 def _is_error_payload(payload):
@@ -259,6 +308,7 @@ def _with_dispatch(report, dispatch):
     report["effort"] = dispatch.effort
     if dispatch.worktree:
         report["worktree"] = dispatch.worktree
+        report["base_commit"] = dispatch.base_commit
     return report
 
 
