@@ -35,14 +35,14 @@ The Spec axis reads code against the spec; it isn't a regression run. Add to the
 The diff shows what was added, not what lost its test. A test that still passes can stop proving a requirement when only its input source changes (it once fed module A's real output to module B, and now feeds B a hand-written fixture). Add to the Spec sub-agent brief:
 
 1. Take the acceptance criteria from the spec. If the spec lists none, treat each requirement as a criterion and say so in the report.
-2. For each criterion, name the test that proves it at the reviewed head (`HEAD`, or the PR head under PR targets), as `file::test name`.
-3. For every test the diff modifies or deletes, read its version at the fixed point (`git show <fixed-point>:<path>`, or the PR base). Decide which criterion it proved there and whether it still proves the same one now. A test that keeps its name and file doesn't count: check that its inputs and assertions still cover the criterion.
-4. Flag two kinds of criteria:
-   - proven only by a one-off manual test, with no automated test;
-   - proven by a test this diff modified or deleted, which no longer proves it.
+2. For each criterion, name the test that proves it at the reviewed head, as `file::test name`. A criterion about a file's text rather than behaviour (a documentation or skill change) is proven by reading that file: write `read <path>`.
+3. For every test the diff modifies or deletes, read its version at the merge-base the diff is taken against. Decide which criterion it proved there, then judge by its inputs and assertions whether it still proves that criterion now; a kept name and file is no evidence.
+4. Report the mapping as a table under its own heading, with one row per criterion and its proof. Flag two kinds of rows in the table:
+   - **manual only**: proven only by a one-off manual test, with no automated test;
+   - **lost**: proven by a test this diff modified or deleted, which no longer proves it.
 
-   A criterion with no proof at all goes under (a).
-5. Report the mapping as a table under its own heading. The table doesn't count toward the 400-word limit; findings (a), (b) and (c) still do.
+   A criterion left with no proof at all, including a **lost** one that no other test covers, also goes under (a).
+5. The table doesn't count toward the 400-word limit; findings (a), (b) and (c) still do.
 
 This reads tests and doesn't run them: the Spec sub-agent test scope amendment above applies unchanged.
 
