@@ -44,10 +44,12 @@ def build_command(args, grok_bin):
         str(args.max_turns),
         "--no-auto-update",
     ]
-    if not args.no_worktree:
-        command.append("--worktree")
     if args.resume:
+        # A resumed session continues in the worktree it already has; a new
+        # worktree would start from HEAD without its uncommitted changes.
         command += ["--resume", args.resume]
+    elif not args.no_worktree:
+        command.append("--worktree")
     return command
 
 
@@ -82,7 +84,9 @@ def parse_result(exit_code, stdout, stderr):
     try:
         payload = json.loads(stdout)
     except json.JSONDecodeError:
-        return _failure(exit_code, f"unparseable grok output; stderr: {stderr.strip()}")
+        return _unparseable(exit_code, stderr)
+    if not isinstance(payload, dict):
+        return _unparseable(exit_code, stderr)
     if exit_code != 0 or _is_error_payload(payload):
         report = _failure(exit_code, _describe_error(payload, stderr))
         report["session_id"] = payload.get("session_id")
@@ -104,6 +108,10 @@ def _is_error_payload(payload):
 def _describe_error(payload, stderr):
     detail = payload.get("message") or payload.get("error") or payload.get("subtype")
     return f"{detail or 'unknown grok error'}; stderr: {stderr.strip()}"
+
+
+def _unparseable(exit_code, stderr):
+    return _failure(exit_code, f"unparseable grok output; stderr: {stderr.strip()}")
 
 
 def _failure(exit_code, error):

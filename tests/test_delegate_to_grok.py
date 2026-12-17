@@ -5,7 +5,6 @@ import importlib.util
 import io
 import json
 import subprocess
-import sys
 import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
@@ -17,9 +16,6 @@ SCRIPT_PATH = (
 
 
 def load_delegate_module():
-    # The script ships inside a deployed skill; bytecode beside it would be
-    # deployed too, so it is never written there.
-    sys.dont_write_bytecode = True
     spec = importlib.util.spec_from_file_location("delegate", SCRIPT_PATH)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -102,6 +98,20 @@ class TestDelegateCommand(unittest.TestCase):
         command, _ = runner.calls[0]
         self.assertEqual(command[command.index("--resume") + 1], "s-1")
 
+    def test_resume_stays_in_previous_worktree_instead_of_opening_new_one(self):
+        runner = FakeRunner(stdout=SUCCESS_STDOUT)
+
+        run_main(
+            ["--cwd", "/repo/.grok/worktrees/w1", "--resume", "s-1", "continue"],
+            runner,
+        )
+
+        command, _ = runner.calls[0]
+        self.assertNotIn("--worktree", command)
+        self.assertEqual(
+            command[command.index("--cwd") + 1], "/repo/.grok/worktrees/w1"
+        )
+
     def test_child_process_is_marked_as_delegated(self):
         runner = FakeRunner(stdout=SUCCESS_STDOUT)
 
@@ -157,6 +167,16 @@ class TestDelegateResult(unittest.TestCase):
         exit_code, report = run_main(
             ["--cwd", "/repo", "task"],
             FakeRunner(returncode=1, stdout="panic", stderr="boom"),
+        )
+
+        self.assertEqual(exit_code, 1)
+        self.assertEqual(report["status"], "failed")
+        self.assertIn("boom", report["error"])
+
+    def test_non_object_json_output_reports_failure(self):
+        exit_code, report = run_main(
+            ["--cwd", "/repo", "task"],
+            FakeRunner(returncode=1, stdout="null", stderr="boom"),
         )
 
         self.assertEqual(exit_code, 1)

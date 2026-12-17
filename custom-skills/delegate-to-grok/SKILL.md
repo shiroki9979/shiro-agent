@@ -6,7 +6,7 @@ description: Grok 派工：把任務或技能交給 xAI Grok Build CLI 在背景
 # delegate-to-grok
 
 > 建立日期：2026-12-10
-> 最後更新：2026-12-10
+> 最後更新：2026-12-17
 
 以 [`scripts/delegate.py`](scripts/delegate.py) 呼叫 `grok -p` 執行一個任務，讀回 JSON 報告後由呼叫端驗收。Grok 以 `--always-approve` 執行，會直接改檔與執行指令；隔離與驗收是本技能的責任。
 
@@ -33,7 +33,8 @@ python3 <本技能目錄>/scripts/delegate.py --cwd <repo> [--skill <name>] [--n
 ```
 
 - 實作類任務常超過數分鐘，以背景方式執行（Claude Code 為 Bash 的 `run_in_background`），完成後再讀輸出。
-- 其他參數：`--resume <session_id>` 接續同一 session、`--max-turns`（預設 200）、`--timeout` 秒數（預設 3600）。
+- `--resume <session_id>` 接續同一 session：`--cwd` 傳上次報告的 `cwd`，腳本不會另開 worktree，以沿用 session 留下的未提交改動。
+- 其他參數：`--max-turns`（預設 200）、`--timeout` 秒數（預設 3600）。
 - `grok` 不在 PATH 時，設定環境變數 `GROK_BIN` 為絕對路徑（官方安裝位置為 `~/.local/bin/grok`）。
 
 ### 4. 讀取報告
@@ -43,7 +44,7 @@ python3 <本技能目錄>/scripts/delegate.py --cwd <repo> [--skill <name>] [--n
 | status | 處理 |
 | :--- | :--- |
 | `success` | 進入步驟 5；`cwd` 為 Grok 實際工作目錄（使用 worktree 時即 worktree 路徑） |
-| `failed` | 回報 `error` 與 `grok_exit_code`；有 `session_id` 且能補充指示時，以 `--resume` 再派一次 |
+| `failed` | 回報 `error` 與 `grok_exit_code`；有 `session_id` 且能補充指示時，以 `--resume` 搭配上次的工作目錄再派一次 |
 | `timeout` | 回報逾時；Grok 已被終止，檢查 `--cwd` 或 worktree 中的半成品 |
 | `refused` | 目前已在被派工的 agent 內（`SHIRO_DELEGATE_DEPTH` 已設定），直接自行處理任務或回報，不再轉派 |
 
