@@ -26,6 +26,7 @@ CLAUDE_RESERVED_SKILL_PREFIX = "anthropic-skills"
 SKILL_SOURCES: dict[str, str] = {
     "custom": "custom-skills",
     "third-party": ".agents/skills",
+    "private": "private-skills",
 }
 SKILL_ADDENDA_DIR = "skill-addenda"
 SKILLS_LOCK_FILE = "skills-lock.json"
@@ -39,6 +40,8 @@ MISSING_SKILL_NAME_LIMIT = 8
 # claude.ai 依 plugin 名稱判斷覆蓋或新增，改名會在 web 端多出一份
 CLAUDE_PLUGIN_NAME = "shiro-agent"
 CLAUDE_PLUGIN_DESCRIPTION = "shiro-agent 編譯的個人 Agent Skills（自建與第三方）"
+# Private Skill 不打包進 Claude Plugin，避免私密內容隨上傳離開本機
+CLAUDE_PLUGIN_SKILL_KINDS = ("custom", "third-party")
 # zip 時間戳下限；固定後相同來源產出相同 bytes，可比對 hash 判斷是否需重新上傳
 ZIP_TIMESTAMP = (1980, 1, 1, 0, 0, 0)
 # claude.ai 上傳時拒絕 description 含 XML 標籤的技能，整個 plugin 都會被退回
@@ -146,7 +149,7 @@ def validate_skill_addenda(
         if origin != "third-party":
             raise ValueError(
                 f"Skill addendum '{skill_name}' has no matching third-party skill in '.agents/skills/'; "
-                f"custom skills are edited directly. {SKILLS_RESTORE_HINT}"
+                f"custom and private skills are edited directly. {SKILLS_RESTORE_HINT}"
             )
 
 
@@ -267,13 +270,15 @@ def compile_skills(repo_root: Path, out_dir: Path) -> list[tuple[Path, Path]]:
 
 
 def compile_claude_plugin(repo_root: Path, out_dir: Path) -> list[tuple[Path, Path]]:
-    """將全部 Skills 打包為可上傳至 claude.ai 的 Claude Plugin（目錄與 zip）。
+    """將 Custom Skill 與 Third-party Skill 打包為可上傳至 claude.ai 的 Claude Plugin（目錄與 zip）。
 
     claude.ai 只接受手動上傳，故不回傳部署配對。
     """
     target_out = out_dir / "claude-plugin"
     plugin_dir = target_out / CLAUDE_PLUGIN_NAME
-    write_skills(repo_root, plugin_dir / "skills")
+    write_skills(
+        repo_root, plugin_dir / "skills", source_kinds=CLAUDE_PLUGIN_SKILL_KINDS
+    )
     validate_claude_ai_skill_descriptions(plugin_dir / "skills")
 
     manifest = plugin_dir / ".claude-plugin" / "plugin.json"

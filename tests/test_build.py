@@ -5,6 +5,7 @@ import json
 import os
 import shutil
 import stat
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -79,6 +80,12 @@ class TestBuild(unittest.TestCase):
     def tearDown(self):
         self.temp_dir.cleanup()
 
+    def add_private_skill(self, skill_name, content):
+        skill_dir = self.root_dir / "private-skills" / skill_name
+        skill_dir.mkdir(parents=True, exist_ok=True)
+        (skill_dir / "SKILL.md").write_text(content, encoding="utf-8")
+        return skill_dir
+
     def test_expand_includes_success(self):
         template = "# Header\n<!-- INCLUDE:shared/identity.md -->\nFooter"
         result = expand_includes(template, self.root_dir)
@@ -136,6 +143,31 @@ class TestBuild(unittest.TestCase):
         self.assertTrue(expected_lock_dest.exists())
         self.assertIn((expected_lock_dest, expected_lock_deploy), pairs)
 
+    def test_compile_skills_deploys_private_skill_to_global_skill_dirs(self):
+        # Arrange
+        self.add_private_skill(
+            "private-skill", "# Private Skill\n<!-- INCLUDE:shared/identity.md -->"
+        )
+        out_dir = self.root_dir / "dist"
+
+        # Act
+        pairs = compile_targets(["skills"], self.root_dir, out_dir)
+
+        # Assert
+        private_dest = out_dir / ".agents" / "skills" / "private-skill" / "SKILL.md"
+        self.assertEqual(
+            private_dest.read_text(encoding="utf-8").strip(),
+            "# Private Skill\n# Identity\nName: White Hunag",
+        )
+        private_deploys = {dest for src, dest in pairs if src == private_dest}
+        self.assertEqual(
+            private_deploys,
+            {
+                DEFAULT_DEPLOY_PATHS[key] / "skills" / "private-skill" / "SKILL.md"
+                for key in ["agents", "antigravity", "claude"]
+            },
+        )
+
     def test_compile_skills_collision_error(self):
         # 建立同名衝突技能
         conflict_dir = self.root_dir / "custom-skills" / "vendor-skill"
@@ -150,6 +182,24 @@ class TestBuild(unittest.TestCase):
         self.assertIn("Skill name collision detected", str(ctx.exception))
         self.assertIn("'custom-skills/'", str(ctx.exception))
         self.assertIn("'.agents/skills/'", str(ctx.exception))
+
+    def test_compile_skills_rejects_private_skill_sharing_name_with_other_source(self):
+        for skill_name, other_source in [
+            ("custom-skill", "'custom-skills/'"),
+            ("vendor-skill", "'.agents/skills/'"),
+        ]:
+            with self.subTest(skill_name=skill_name):
+                # Arrange
+                private_dir = self.add_private_skill(skill_name, "# Private Skill")
+
+                # Act / Assert
+                with self.assertRaises(ValueError) as ctx:
+                    compile_targets(["skills"], self.root_dir, self.root_dir / "dist")
+                self.assertIn("Skill name collision detected", str(ctx.exception))
+                self.assertIn(other_source, str(ctx.exception))
+                self.assertIn("'private-skills/'", str(ctx.exception))
+
+                shutil.rmtree(private_dir)
 
     def test_write_skills_omits_excluded_source_kinds(self):
         # Arrange
@@ -209,6 +259,24 @@ class TestBuild(unittest.TestCase):
                 self.assertIn("make skills-restore", str(ctx.exception))
 
                 addendum.unlink()
+
+    def test_compile_skills_rejects_addendum_for_private_skill(self):
+        # Arrange
+        self.add_private_skill("private-skill", "# Private Skill")
+        addenda_dir = self.root_dir / "skill-addenda"
+        addenda_dir.mkdir()
+        (addenda_dir / "private-skill.md").write_text(
+            "## Local amendments\n", encoding="utf-8"
+        )
+
+        # Act / Assert
+        with self.assertRaises(ValueError) as ctx:
+            compile_targets(["skills"], self.root_dir, self.root_dir / "dist")
+        self.assertIn(
+            "Skill addendum 'private-skill' has no matching third-party skill",
+            str(ctx.exception),
+        )
+        self.assertIn("private skills are edited directly", str(ctx.exception))
 
     def test_compile_skills_requires_third_party_skills_listed_in_lock(self):
         # 第三方技能不納入版控；新 clone 未還原時應中斷並指向還原指令
@@ -386,6 +454,18 @@ class TestBuild(unittest.TestCase):
         skill_file = repo_dir / ".agents" / "skills" / "vendor-skill" / "SKILL.md"
         self.assertEqual(skill_file.read_text(), "# Vendor Skill")
 
+    def test_build_rejects_output_directory_inside_private_skills(self):
+        # Arrange
+        private_dir = self.add_private_skill("private-skill", "# Private Skill")
+        out_dir = self.root_dir / "private-skills" / "output"
+
+        # Act / Assert
+        with self.assertRaisesRegex(ValueError, "Output directory overlaps"):
+            compile_targets(["skills"], self.root_dir, out_dir)
+        self.assertEqual(
+            (private_dir / "SKILL.md").read_text(encoding="utf-8"), "# Private Skill"
+        )
+
     def test_build_rejects_symlinked_output_target(self):
         out_dir = self.root_dir / "dist"
         compile_targets(["skills"], self.root_dir, out_dir)
@@ -474,6 +554,28 @@ class TestBuild(unittest.TestCase):
         self.assertFalse((plugin_dir / "skills-lock.json").exists())
         self.assertFalse((out_dir / ".agents").exists())
         self.assertEqual(pairs, [])
+
+    def test_compile_claude_plugin_excludes_private_skill(self):
+        # Arrange
+        self.add_private_skill("private-skill", "# Private Skill")
+        out_dir = self.root_dir / "dist"
+
+        # Act
+        compile_targets(["claude-plugin"], self.root_dir, out_dir)
+
+        # Assert
+        plugin_skills = out_dir / "claude-plugin" / "shiro-agent" / "skills"
+        self.assertEqual(
+            sorted(path.name for path in plugin_skills.iterdir()),
+            ["custom-skill", "vendor-skill"],
+        )
+        with zipfile.ZipFile(out_dir / "claude-plugin" / "shiro-agent.zip") as archive:
+            archived_skills = {
+                name.split("/")[1]
+                for name in archive.namelist()
+                if name.startswith("skills/")
+            }
+        self.assertEqual(archived_skills, {"custom-skill", "vendor-skill"})
 
     def test_compile_claude_plugin_rejects_xml_tags_in_skill_description(self):
         # Arrange
@@ -866,6 +968,35 @@ class TestBuild(unittest.TestCase):
 
         self.assertEqual(pairs[0][1].read_text(), "Local edits")
         self.assertEqual(manifest.read_bytes(), original_manifest)
+
+
+class TestRepositoryGitignore(unittest.TestCase):
+    """驗證專案真正的 .gitignore，而非暫存假 repo。"""
+
+    def test_gitignore_ignores_private_skills(self):
+        # Arrange
+        git = shutil.which("git")
+        if git is None:
+            self.skipTest("git executable not found")
+        inside = subprocess.run(
+            [git, "rev-parse", "--is-inside-work-tree"],
+            cwd=REPO_ROOT,
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+        if inside.returncode != 0 or inside.stdout.strip() != "true":
+            self.skipTest("not inside a git work tree")
+
+        # Act
+        result = subprocess.run(
+            [git, "check-ignore", "-q", "private-skills/any-skill/SKILL.md"],
+            cwd=REPO_ROOT,
+            check=False,
+        )
+
+        # Assert
+        self.assertEqual(result.returncode, 0, "private-skills/ is not gitignored")
 
 
 if __name__ == "__main__":
