@@ -22,6 +22,7 @@ from build import (
     compile_targets,
     deploy,
     expand_includes,
+    write_skills,
 )
 
 
@@ -147,6 +148,23 @@ class TestBuild(unittest.TestCase):
         with self.assertRaises(ValueError) as ctx:
             compile_skills(self.root_dir, out_dir)
         self.assertIn("Skill name collision detected", str(ctx.exception))
+        self.assertIn("'custom-skills/'", str(ctx.exception))
+        self.assertIn("'.agents/skills/'", str(ctx.exception))
+
+    def test_write_skills_omits_excluded_source_kinds(self):
+        # Arrange
+        skills_out = self.root_dir / "out" / "skills"
+
+        # Act
+        written = write_skills(self.root_dir, skills_out, source_kinds=["third-party"])
+
+        # Assert
+        self.assertFalse((skills_out / "custom-skill").exists())
+        self.assertEqual(
+            (skills_out / "vendor-skill" / "SKILL.md").read_text(encoding="utf-8"),
+            "# Vendor Skill",
+        )
+        self.assertEqual(written, [("vendor-skill", Path("SKILL.md"))])
 
     def test_compile_skills_appends_addendum_to_third_party_skill(self):
         # Arrange

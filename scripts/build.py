@@ -13,6 +13,7 @@ import shutil
 import stat
 import tempfile
 import zipfile
+from collections.abc import Iterable
 from pathlib import Path
 
 INCLUDE_PATTERN = re.compile(r"<!--\s*INCLUDE:([^\s>]+)\s*-->")
@@ -21,6 +22,11 @@ INCLUDE_PATTERN = re.compile(r"<!--\s*INCLUDE:([^\s>]+)\s*-->")
 CLAUDE_RESERVED_SKILL_NAME = "synced"
 CLAUDE_RESERVED_SKILL_PREFIX = "anthropic-skills"
 
+# 技能來源類別 → repo 內來源目錄；依序掃描，任兩個來源同名即中止編譯
+SKILL_SOURCES: dict[str, str] = {
+    "custom": "custom-skills",
+    "third-party": ".agents/skills",
+}
 SKILL_ADDENDA_DIR = "skill-addenda"
 SKILLS_LOCK_FILE = "skills-lock.json"
 # 第三方技能不納入版控，新 clone 須先依 skills-lock.json 還原
@@ -175,37 +181,46 @@ def append_skill_addendum(skill_md: Path, addendum_path: Path, repo_root: Path) 
     skill_md.write_text(f"{base}\n\n{addendum}", encoding="utf-8")
 
 
-def write_skills(repo_root: Path, skills_out: Path) -> list[tuple[str, Path]]:
-    """編譯自建 Skills (custom-skills/) 與第三方 Skills (.agents/skills/) 至 skills_out/<技能名稱>/。
+def discover_skills(repo_root: Path) -> dict[str, tuple[str, Path]]:
+    """依 SKILL_SOURCES 收集含 SKILL.md 的技能目錄，回傳 {技能名稱: (來源類別, 技能目錄)}。"""
+    discovered_skills: dict[str, tuple[str, Path]] = {}
+    for kind, source_dir in SKILL_SOURCES.items():
+        source_root = repo_root / source_dir
+        if not source_root.exists():
+            continue
+        for skill_dir in source_root.glob("*"):
+            if not (skill_dir.is_dir() and (skill_dir / "SKILL.md").exists()):
+                continue
+            existing = discovered_skills.get(skill_dir.name)
+            if existing is not None:
+                raise ValueError(
+                    f"Skill name collision detected for '{skill_dir.name}': exists in both "
+                    f"'{SKILL_SOURCES[existing[0]]}/' and '{source_dir}/'."
+                )
+            discovered_skills[skill_dir.name] = (kind, skill_dir)
+    return discovered_skills
 
+
+def write_skills(
+    repo_root: Path,
+    skills_out: Path,
+    source_kinds: Iterable[str] = tuple(SKILL_SOURCES),
+) -> list[tuple[str, Path]]:
+    """編譯 source_kinds 指定來源類別的 Skills 至 skills_out/<技能名稱>/。
+
+    同名、Skill Addendum 與 skills-lock.json 檢查涵蓋全部來源，不受 source_kinds 影響。
     回傳 (技能名稱, 技能內相對路徑) 清單，供呼叫端決定部署去向。
     """
     written: list[tuple[str, Path]] = []
-    custom_root = repo_root / "custom-skills"
-    third_party_root = repo_root / ".agents" / "skills"
-
-    # 收集自建與第三方技能目錄並檢驗名稱衝突
-    discovered_skills: dict[str, tuple[str, Path]] = {}
-
-    if custom_root.exists():
-        for skill_dir in custom_root.glob("*"):
-            if skill_dir.is_dir() and (skill_dir / "SKILL.md").exists():
-                discovered_skills[skill_dir.name] = ("custom", skill_dir)
-
-    if third_party_root.exists():
-        for skill_dir in third_party_root.glob("*"):
-            if skill_dir.is_dir() and (skill_dir / "SKILL.md").exists():
-                skill_name = skill_dir.name
-                if skill_name in discovered_skills:
-                    raise ValueError(
-                        f"Skill name collision detected for '{skill_name}': exists in both 'custom-skills/' and '.agents/skills/'."
-                    )
-                discovered_skills[skill_name] = ("third-party", skill_dir)
+    included_kinds = set(source_kinds)
+    discovered_skills = discover_skills(repo_root)
 
     validate_locked_skills_restored(repo_root, discovered_skills)
     addenda = load_skill_addenda(repo_root)
     validate_skill_addenda(addenda, discovered_skills)
-    for skill_name, (_, skill_dir) in discovered_skills.items():
+    for skill_name, (kind, skill_dir) in discovered_skills.items():
+        if kind not in included_kinds:
+            continue
         validate_skill_name(skill_name)
         dest_skill_dir = skills_out / skill_name
         dest_skill_dir.mkdir(parents=True, exist_ok=True)
@@ -462,7 +477,7 @@ def validate_output_dir(repo_root: Path, out_dir: Path) -> None:
     if repo_root.is_relative_to(out_dir):
         raise ValueError(f"Output directory overlaps repository: {out_dir}")
     for source_name in [
-        "custom-skills",
+        *SKILL_SOURCES.values(),
         ".agents",
         "configs",
         "shared",
