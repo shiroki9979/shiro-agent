@@ -1,7 +1,7 @@
 # Agent Skills 撰寫與驗證指南
 
 > 建立日期：2026-10-07
-> 最後更新：2026-10-07
+> 最後更新：2026-12-17
 
 新增自建技能、調整觸發範圍或排查技能漏做步驟時，使用本指南。文章與工作流的來源核對見 [研究筆記](skills-workflow-research.md)；已安裝技能功能見 [第三方技能手冊](third-party-skills.md)。
 
@@ -18,9 +18,12 @@
 | 已有技能涵蓋的操作方法 | 使用既有技能，補必要的專案參考 | 避免產生兩套相同流程 |
 | 跨任務共用的行為規則 | `shared/` | 常駐成本高，只保留共通約束 |
 | 新的可重用任務流程 | `custom-skills/<name>/SKILL.md` | 可獨立觸發，但需維護與評測 |
+| 內容不可公開的任務流程 | `private-skills/<name>/SKILL.md` | 不進公開 repo，但只存在本機 |
 | 研究證據與設計理由 | `docs/`，由入口按情境連入 | 保留可追溯性，不擴大技能本體 |
 
 上述目錄分工依 [AGENTS.md](../AGENTS.md)；第三方技能由 CLI 管理，專案增補保存在自有文件。
+
+自建技能與 [Private Skill](../GLOSSARY.md) 的選擇只看內容能否公開：含內部流程、內部主機名稱或客戶資訊時放 `private-skills/`，其餘放 `custom-skills/`。兩者的編譯（INCLUDE 展開、保留名稱檢查）與部署目錄相同，Private Skill 同樣直接修改原檔，不使用 Skill Addendum。差別在於 Private Skill 整個目錄不納入版控，也不打包進 Claude Plugin，因此 claude.ai 上用不到，換機器時也不會隨 repo 帶走，需自行搬移或備份（例如另建私有 repo，clone 到 `private-skills/`）。決策依據見 [ADR-0006](adr/0006-add-untracked-private-skills-excluded-from-claude-plugin.md)。
 
 ## 2. 先寫觸發條件，再寫流程
 
@@ -82,7 +85,7 @@ Claude Code 的 `disable-model-invocation: true` 可控制手動觸發，`contex
 
 ## 8. 在本 repo 交付前檢查
 
-- [ ] 自建技能名稱未與第三方技能衝突。
+- [ ] 技能名稱未與其他來源（自建、第三方、Private Skill）的技能衝突。
 - [ ] 輸入、產物、完成條件與已知失敗分支明確。
 - [ ] 每個外部參考有讀取條件；部署後的相對路徑仍可解析。
 - [ ] 需要跨平台能力時，記錄已驗證與未驗證的客戶端。

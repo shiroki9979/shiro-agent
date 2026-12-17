@@ -1,6 +1,6 @@
 # ADR-0002：分離自建技能與第三方依賴目錄並於編譯時聚合
 
-> - Related: [ADR-0001](0001-adopt-agent-skills-cli-standard.md)、[ADR-0003](0003-multi-target-global-skills-dispatch.md)、[ADR-0004](0004-append-local-addenda-to-third-party-skills.md)
+> - Related: [ADR-0001](0001-adopt-agent-skills-cli-standard.md)、[ADR-0003](0003-multi-target-global-skills-dispatch.md)、[ADR-0004](0004-append-local-addenda-to-third-party-skills.md)、[ADR-0006](0006-add-untracked-private-skills-excluded-from-claude-plugin.md)
 
 ---
 
@@ -37,3 +37,4 @@
 
 - **實作與遷移紀錄**：於 commit `332c98b` 實作 `custom-skills/` 與 [scripts/build.py](../../scripts/build.py) 聚合管線。
 - **後續延伸**：[ADR-0004](0004-append-local-addenda-to-third-party-skills.md) 允許以 `skill-addenda/` 於編譯輸出附加本地補充段落，第三方原檔仍維持靜態。
+- **後續延伸**：[ADR-0006](0006-add-untracked-private-skills-excluded-from-claude-plugin.md) 新增第三種技能來源 Private Skill（內容不可公開、整個目錄不納入版控），同名衝突檢查涵蓋三種來源，且 Private Skill 不打包進 Claude Plugin。
