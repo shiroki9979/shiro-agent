@@ -4,7 +4,11 @@
 import importlib.util
 import io
 import json
+import os
 import subprocess
+import sys
+import tempfile
+import time
 import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
@@ -33,26 +37,41 @@ class FakeRunner:
         self.raises = raises
         self.calls = []
 
-    def __call__(self, command, **kwargs):
-        self.calls.append((command, kwargs))
+    def __call__(self, command, env, timeout):
+        self.calls.append({"command": command, "env": env, "timeout": timeout})
         if self.raises is not None:
             raise self.raises
-        return subprocess.CompletedProcess(
-            command, self.returncode, self.stdout, self.stderr
-        )
+        return self.returncode, self.stdout, self.stderr
+
+    @property
+    def command(self):
+        return self.calls[0]["command"]
 
 
-SUCCESS_STDOUT = json.dumps(
-    {
+def grok_result(**overrides):
+    # Shape of `grok -p --output-format json` per Grok 2.0.21's headless docs.
+    payload = {
         "type": "result",
         "subtype": "success",
         "is_error": False,
+        "text": "done",
         "result": "done",
+        "stopReason": "end_turn",
+        "sessionId": "s-1",
         "session_id": "s-1",
         "num_turns": 3,
-        "cwd": "/repo/.grok/worktrees/w1",
+        "cwd": "/home/u/.grok/worktrees/repo/delegate-1",
     }
-)
+    payload.update(overrides)
+    return json.dumps(payload)
+
+
+def flag_value(command, flag):
+    prefix = f"{flag}="
+    matches = [part[len(prefix) :] for part in command if part.startswith(prefix)]
+    if not matches:
+        raise AssertionError(f"{flag}=<value> not in {command}")
+    return matches[0]
 
 
 def run_main(argv, runner, env=None):
@@ -63,76 +82,93 @@ def run_main(argv, runner, env=None):
 
 
 class TestDelegateCommand(unittest.TestCase):
-    def test_skill_task_runs_grok_headless_with_slash_prompt_in_worktree(self):
-        runner = FakeRunner(stdout=SUCCESS_STDOUT)
+    def test_skill_task_runs_grok_headless_with_slash_prompt(self):
+        runner = FakeRunner(stdout=grok_result())
 
         run_main(
             ["--cwd", "/repo", "--skill", "implement-spec-without-review", "spec #12"],
             runner,
         )
 
-        command, _ = runner.calls[0]
+        command = runner.command
         self.assertEqual(command[0], "grok")
-        prompt = command[command.index("-p") + 1]
-        self.assertEqual(prompt, "/implement-spec-without-review spec #12")
+        self.assertEqual(
+            flag_value(command, "-p"), "/implement-spec-without-review spec #12"
+        )
         self.assertEqual(command[command.index("--output-format") + 1], "json")
         self.assertEqual(command[command.index("--cwd") + 1], "/repo")
         self.assertIn("--always-approve", command)
-        self.assertIn("--worktree", command)
         self.assertIn("--max-turns", command)
 
+    def test_task_starting_with_dash_stays_one_prompt_value(self):
+        runner = FakeRunner(stdout=grok_result())
+
+        run_main(["--cwd", "/repo", "-fix the flaky test"], runner)
+
+        self.assertEqual(flag_value(runner.command, "-p"), "-fix the flaky test")
+
+    def test_default_worktree_starts_clean_from_head(self):
+        runner = FakeRunner(stdout=grok_result())
+
+        run_main(["--cwd", "/repo", "task"], runner)
+
+        self.assertTrue(
+            flag_value(runner.command, "--worktree").startswith("delegate-")
+        )
+        self.assertEqual(flag_value(runner.command, "--worktree-ref"), "HEAD")
+
     def test_no_worktree_runs_in_cwd_directly(self):
-        runner = FakeRunner(stdout=SUCCESS_STDOUT)
+        runner = FakeRunner(stdout=grok_result())
 
         run_main(["--cwd", "/repo", "--no-worktree", "fix typo"], runner)
 
-        command, _ = runner.calls[0]
-        self.assertNotIn("--worktree", command)
-        self.assertEqual(command[command.index("-p") + 1], "fix typo")
-
-    def test_resume_continues_existing_session(self):
-        runner = FakeRunner(stdout=SUCCESS_STDOUT)
-
-        run_main(["--cwd", "/repo", "--resume", "s-1", "now add tests"], runner)
-
-        command, _ = runner.calls[0]
-        self.assertEqual(command[command.index("--resume") + 1], "s-1")
+        self.assertFalse(any(p.startswith("--worktree") for p in runner.command))
 
     def test_resume_stays_in_previous_worktree_instead_of_opening_new_one(self):
-        runner = FakeRunner(stdout=SUCCESS_STDOUT)
+        runner = FakeRunner(stdout=grok_result())
 
         run_main(
-            ["--cwd", "/repo/.grok/worktrees/w1", "--resume", "s-1", "continue"],
+            ["--cwd", "/home/u/.grok/worktrees/repo/w1", "--resume", "s-1", "more"],
             runner,
         )
 
-        command, _ = runner.calls[0]
-        self.assertNotIn("--worktree", command)
-        self.assertEqual(
-            command[command.index("--cwd") + 1], "/repo/.grok/worktrees/w1"
-        )
+        command = runner.command
+        self.assertEqual(flag_value(command, "--resume"), "s-1")
+        self.assertFalse(any(p.startswith("--worktree") for p in command))
+        self.assertFalse(any(p.startswith("--session-id") for p in command))
 
     def test_child_process_is_marked_as_delegated(self):
-        runner = FakeRunner(stdout=SUCCESS_STDOUT)
+        runner = FakeRunner(stdout=grok_result())
 
         run_main(["--cwd", "/repo", "task"], runner, env={"PATH": "/bin"})
 
-        _, kwargs = runner.calls[0]
-        self.assertEqual(kwargs["env"]["SHIRO_DELEGATE_DEPTH"], "1")
-        self.assertEqual(kwargs["env"]["PATH"], "/bin")
+        self.assertEqual(runner.calls[0]["env"]["SHIRO_DELEGATE_DEPTH"], "1")
+        self.assertEqual(runner.calls[0]["env"]["PATH"], "/bin")
 
 
 class TestDelegateResult(unittest.TestCase):
     def test_success_reports_session_and_result(self):
         exit_code, report = run_main(
-            ["--cwd", "/repo", "task"], FakeRunner(stdout=SUCCESS_STDOUT)
+            ["--cwd", "/repo", "task"], FakeRunner(stdout=grok_result())
         )
 
         self.assertEqual(exit_code, 0)
         self.assertEqual(report["status"], "success")
         self.assertEqual(report["session_id"], "s-1")
         self.assertEqual(report["result"], "done")
-        self.assertEqual(report["cwd"], "/repo/.grok/worktrees/w1")
+        self.assertEqual(report["cwd"], "/home/u/.grok/worktrees/repo/delegate-1")
+
+    def test_refusal_with_zero_exit_reports_failure_and_keeps_reply(self):
+        stdout = grok_result(stopReason="refusal", result="I can't help with that")
+
+        exit_code, report = run_main(
+            ["--cwd", "/repo", "task"], FakeRunner(stdout=stdout)
+        )
+
+        self.assertEqual(exit_code, 1)
+        self.assertEqual(report["status"], "failed")
+        self.assertIn("refusal", report["error"])
+        self.assertEqual(report["result"], "I can't help with that")
 
     def test_nonzero_exit_reports_failure_with_error_message(self):
         stdout = json.dumps({"type": "error", "message": "auth expired"})
@@ -145,22 +181,35 @@ class TestDelegateResult(unittest.TestCase):
         self.assertEqual(report["grok_exit_code"], 1)
         self.assertIn("auth expired", report["error"])
 
-    def test_error_result_with_zero_exit_reports_failure(self):
+    def test_error_after_session_start_keeps_session_cwd_and_partial_reply(self):
+        # Grok's error object carries cwd and partial text but no session id.
         stdout = json.dumps(
             {
-                "type": "result",
-                "subtype": "error_max_turns",
-                "is_error": True,
-                "session_id": "s-2",
+                "type": "error",
+                "message": "network error",
+                "cwd": "/home/u/.grok/worktrees/repo/delegate-1",
+                "text": "half done",
             }
         )
+        runner = FakeRunner(returncode=1, stdout=stdout)
+
+        _, report = run_main(["--cwd", "/repo", "task"], runner)
+
+        self.assertEqual(report["cwd"], "/home/u/.grok/worktrees/repo/delegate-1")
+        self.assertEqual(report["result"], "half done")
+        self.assertEqual(
+            report["session_id"], flag_value(runner.command, "--session-id")
+        )
+
+    def test_error_result_with_zero_exit_reports_failure(self):
+        stdout = grok_result(subtype="error_max_turns", is_error=True)
         exit_code, report = run_main(
             ["--cwd", "/repo", "task"], FakeRunner(stdout=stdout)
         )
 
         self.assertEqual(exit_code, 1)
         self.assertEqual(report["status"], "failed")
-        self.assertEqual(report["session_id"], "s-2")
+        self.assertEqual(report["session_id"], "s-1")
         self.assertIn("error_max_turns", report["error"])
 
     def test_unparseable_output_reports_failure_with_stderr(self):
@@ -183,7 +232,7 @@ class TestDelegateResult(unittest.TestCase):
         self.assertEqual(report["status"], "failed")
         self.assertIn("boom", report["error"])
 
-    def test_timeout_reports_timeout(self):
+    def test_timeout_reports_where_the_unfinished_work_is(self):
         runner = FakeRunner(raises=subprocess.TimeoutExpired("grok", 5))
 
         exit_code, report = run_main(
@@ -192,21 +241,52 @@ class TestDelegateResult(unittest.TestCase):
 
         self.assertEqual(exit_code, 1)
         self.assertEqual(report["status"], "timeout")
-        self.assertEqual(runner.calls[0][1]["timeout"], 5)
+        self.assertEqual(runner.calls[0]["timeout"], 5)
+        self.assertEqual(
+            report["session_id"], flag_value(runner.command, "--session-id")
+        )
+        self.assertEqual(report["worktree"], flag_value(runner.command, "--worktree"))
 
-    def test_missing_grok_binary_reports_failure(self):
+    def test_missing_grok_binary_reports_failure_with_grok_bin_hint(self):
         runner = FakeRunner(raises=FileNotFoundError("grok"))
 
         exit_code, report = run_main(["--cwd", "/repo", "task"], runner)
 
         self.assertEqual(exit_code, 1)
         self.assertEqual(report["status"], "failed")
-        self.assertIn("grok", report["error"])
+        self.assertIn("GROK_BIN", report["error"])
+
+    def test_non_executable_grok_binary_reports_failure(self):
+        runner = FakeRunner(raises=PermissionError("Permission denied"))
+
+        exit_code, report = run_main(["--cwd", "/repo", "task"], runner)
+
+        self.assertEqual(exit_code, 1)
+        self.assertEqual(report["status"], "failed")
+        self.assertIn("Permission denied", report["error"])
+
+
+class TestInvalidArguments(unittest.TestCase):
+    def test_missing_task_and_skill_reports_failure_not_refusal(self):
+        runner = FakeRunner(stdout=grok_result())
+
+        exit_code, report = run_main(["--cwd", "/repo"], runner)
+
+        self.assertEqual(exit_code, 1)
+        self.assertEqual(report["status"], "failed")
+        self.assertEqual(runner.calls, [])
+
+    def test_missing_cwd_reports_failure_not_refusal(self):
+        exit_code, report = run_main(["task"], FakeRunner(stdout=grok_result()))
+
+        self.assertEqual(exit_code, 1)
+        self.assertEqual(report["status"], "failed")
+        self.assertIn("--cwd", report["error"])
 
 
 class TestRecursionGuard(unittest.TestCase):
     def test_delegated_process_refuses_to_delegate_again(self):
-        runner = FakeRunner(stdout=SUCCESS_STDOUT)
+        runner = FakeRunner(stdout=grok_result())
 
         exit_code, report = run_main(
             ["--cwd", "/repo", "task"], runner, env={"SHIRO_DELEGATE_DEPTH": "1"}
@@ -215,6 +295,85 @@ class TestRecursionGuard(unittest.TestCase):
         self.assertEqual(exit_code, 2)
         self.assertEqual(report["status"], "refused")
         self.assertEqual(runner.calls, [])
+
+
+# A stand-in for grok that starts a long-running tool process and hangs.
+# {detach} controls whether the tool leaves grok's process group.
+FAKE_GROK_SCRIPT = """
+import subprocess, sys, time
+child = subprocess.Popen(
+    [sys.executable, "-c", "import time; time.sleep(60)"],
+    start_new_session={detach},
+)
+with open(sys.argv[1], "w") as pid_file:
+    pid_file.write(str(child.pid))
+time.sleep(60)
+"""
+
+
+def process_exists(pid):
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    return not _is_zombie(pid)
+
+
+def _is_zombie(pid):
+    # Without an init that reaps orphans (e.g. some containers), a killed
+    # process lingers as a zombie, which has already stopped running.
+    stat = Path(f"/proc/{pid}/stat")
+    if not stat.exists():
+        return False
+    return stat.read_text().rsplit(")", 1)[1].split()[0] == "Z"
+
+
+def kill_quietly(pid):
+    try:
+        os.kill(pid, 9)
+    except ProcessLookupError:
+        pass
+
+
+@unittest.skipUnless(hasattr(os, "killpg"), "process groups are POSIX-only")
+class TestTimeoutStopsSpawnedProcesses(unittest.TestCase):
+    def test_timeout_also_terminates_processes_grok_started(self):
+        child_pid, _ = self.run_fake_grok_until_timeout(detach=False)
+
+        self.assertFalse(wait_until_gone(child_pid))
+
+    def test_timeout_returns_even_if_a_detached_process_holds_the_output(self):
+        original_grace = delegate.TERMINATE_GRACE_SECONDS
+        delegate.TERMINATE_GRACE_SECONDS = 0.2
+        self.addCleanup(setattr, delegate, "TERMINATE_GRACE_SECONDS", original_grace)
+
+        _, elapsed = self.run_fake_grok_until_timeout(detach=True)
+
+        self.assertLess(elapsed, 10)
+
+    def run_fake_grok_until_timeout(self, detach):
+        with tempfile.TemporaryDirectory() as tmp:
+            script = Path(tmp) / "fake_grok.py"
+            script.write_text(FAKE_GROK_SCRIPT.format(detach=detach), encoding="utf-8")
+            pid_file = Path(tmp) / "child.pid"
+            command = [sys.executable, str(script), str(pid_file)]
+
+            started = time.monotonic()
+            with self.assertRaises(subprocess.TimeoutExpired):
+                delegate.run_in_process_group(command, dict(os.environ), timeout=1)
+            elapsed = time.monotonic() - started
+
+            child_pid = int(pid_file.read_text())
+        self.addCleanup(kill_quietly, child_pid)
+        return child_pid, elapsed
+
+
+def wait_until_gone(pid, seconds=3):
+    # The orphaned child is reaped by init asynchronously after the signal.
+    deadline = time.monotonic() + seconds
+    while time.monotonic() < deadline and process_exists(pid):
+        time.sleep(0.05)
+    return process_exists(pid)
 
 
 if __name__ == "__main__":

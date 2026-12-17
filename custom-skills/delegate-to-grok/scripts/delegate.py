@@ -1,40 +1,72 @@
 #!/usr/bin/env python3
 """Delegate one task to the xAI Grok Build CLI in headless mode.
 
-Prints a single JSON report on stdout; exits 0 on success, 1 on failure,
-2 when refused by the recursion guard.
+Prints a single JSON report on stdout; exits 0 on success, 1 on failure
+(including invalid arguments), 2 when refused by the recursion guard.
 """
 
 import argparse
 import json
 import os
+import signal
 import subprocess
 import sys
+import uuid
+from typing import NamedTuple
 
 DEPTH_ENV = "SHIRO_DELEGATE_DEPTH"
 GROK_BIN_ENV = "GROK_BIN"
 DEFAULT_MAX_TURNS = 200
 DEFAULT_TIMEOUT_SECONDS = 3600
+TERMINATE_GRACE_SECONDS = 10
+SUCCESS_STOP_REASON = "end_turn"
+WORKTREE_PREFIX = "delegate-"
+WORKTREE_SUFFIX_LENGTH = 8
 EXIT_SUCCESS = 0
 EXIT_FAILURE = 1
 EXIT_REFUSED = 2
 
 
-def main(argv=None, env=None, run=subprocess.run):
+class Session(NamedTuple):
+    session_id: str
+    worktree: str | None
+
+
+class UsageError(Exception):
+    pass
+
+
+def main(argv=None, env=None, run=None):
     env = dict(env) if env is not None else dict(os.environ)
-    args = _parse_args(argv)
+    run = run or run_in_process_group
+    try:
+        args = _parse_args(argv)
+    except UsageError as error:
+        return _emit(_failure(None, f"invalid arguments: {error}"))
     if env.get(DEPTH_ENV):
         return _emit(_refused_report())
-    command = build_command(args, grok_bin=env.get(GROK_BIN_ENV, "grok"))
-    report = _run_grok(command, env, args.timeout, run)
-    return _emit(report)
+    session = plan_session(args)
+    command = build_command(args, session, grok_bin=env.get(GROK_BIN_ENV, "grok"))
+    return _emit(_run_grok(command, session, env, args.timeout, run))
 
 
-def build_command(args, grok_bin):
+def plan_session(args):
+    if args.resume:
+        return Session(args.resume, None)
+    worktree = None if args.no_worktree else _new_worktree_name()
+    return Session(str(uuid.uuid4()), worktree)
+
+
+def _new_worktree_name():
+    return f"{WORKTREE_PREFIX}{uuid.uuid4().hex[:WORKTREE_SUFFIX_LENGTH]}"
+
+
+def build_command(args, session, grok_bin):
+    # `-p=<prompt>`: `-p` takes an optional value, so a prompt starting with
+    # "-" would otherwise be parsed as grok flags.
     command = [
         grok_bin,
-        "-p",
-        _build_prompt(args.skill, args.task),
+        f"-p={_build_prompt(args.skill, args.task)}",
         "--output-format",
         "json",
         "--cwd",
@@ -44,13 +76,22 @@ def build_command(args, grok_bin):
         str(args.max_turns),
         "--no-auto-update",
     ]
-    if args.resume:
-        # A resumed session continues in the worktree it already has; a new
-        # worktree would start from HEAD without its uncommitted changes.
-        command += ["--resume", args.resume]
-    elif not args.no_worktree:
-        command.append("--worktree")
-    return command
+    return command + _session_flags(args.resume, session)
+
+
+def _session_flags(resume, session):
+    if resume:
+        # A resumed session continues where it ran; `--worktree` would open
+        # a new worktree without the session's uncommitted changes.
+        return [f"--resume={resume}"]
+    # A preset id keeps the session resumable even when grok's error output
+    # or a timeout leaves no id to read back.
+    flags = [f"--session-id={session.session_id}"]
+    if session.worktree:
+        # Without a ref grok copies the checkout's uncommitted changes, which
+        # would mix them into the diff the caller reviews as grok's work.
+        flags += [f"--worktree={session.worktree}", "--worktree-ref=HEAD"]
+    return flags
 
 
 def _build_prompt(skill, task):
@@ -59,59 +100,116 @@ def _build_prompt(skill, task):
     return f"/{skill} {task}".rstrip()
 
 
-def _run_grok(command, env, timeout, run):
+def _run_grok(command, session, env, timeout, run):
     child_env = {**env, DEPTH_ENV: "1"}
     try:
-        completed = run(
-            command,
-            capture_output=True,
-            text=True,
-            timeout=timeout,
-            env=child_env,
-        )
+        exit_code, stdout, stderr = run(command, child_env, timeout)
     except subprocess.TimeoutExpired:
-        return {"status": "timeout", "error": f"grok exceeded {timeout}s"}
-    except FileNotFoundError:
-        return _failure(
+        report = {
+            "status": "timeout",
+            "error": f"grok exceeded {timeout}s and was terminated",
+        }
+    except OSError as error:
+        report = _failure(
             None,
-            f"grok executable not found: {command[0]!r}; "
-            f"set {GROK_BIN_ENV} to its absolute path",
+            f"cannot run grok {command[0]!r}: {error}; "
+            f"set {GROK_BIN_ENV} to the absolute path of an executable grok",
         )
-    return parse_result(completed.returncode, completed.stdout, completed.stderr)
+    else:
+        report = parse_result(exit_code, stdout, stderr)
+    return _with_session(report, session)
+
+
+def run_in_process_group(command, env, timeout):
+    """Run command in its own process group so a timeout also stops its tools."""
+    with subprocess.Popen(
+        command,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        env=env,
+        start_new_session=True,
+    ) as process:
+        try:
+            stdout, stderr = process.communicate(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            _terminate_group(process)
+            raise
+    return process.returncode, stdout, stderr
+
+
+def _terminate_group(process):
+    # SIGTERM first: grok handles it and exits 143 after cleaning up.
+    _signal_group(process, signal.SIGTERM)
+    try:
+        process.communicate(timeout=TERMINATE_GRACE_SECONDS)
+    except subprocess.TimeoutExpired:
+        _signal_group(process, getattr(signal, "SIGKILL", signal.SIGTERM))
+        # wait(), not communicate(): a process that left the group may still
+        # hold the pipes open, and reading them would block indefinitely.
+        process.wait()
+
+
+def _signal_group(process, signum):
+    if not hasattr(os, "killpg"):
+        process.kill()
+        return
+    try:
+        os.killpg(process.pid, signum)
+    except ProcessLookupError:
+        pass
 
 
 def parse_result(exit_code, stdout, stderr):
+    payload = _load_payload(stdout)
+    if payload is None:
+        return _failure(exit_code, f"unparseable grok output; stderr: {stderr.strip()}")
+    error = _find_error(exit_code, payload)
+    report = {
+        "status": "failed" if error else "success",
+        "grok_exit_code": exit_code,
+        "session_id": payload.get("sessionId") or payload.get("session_id"),
+        "cwd": payload.get("cwd"),
+        "num_turns": payload.get("num_turns"),
+        "result": payload.get("result") or payload.get("text"),
+    }
+    if error:
+        report["error"] = f"{error}; stderr: {stderr.strip()}"
+    return report
+
+
+def _load_payload(stdout):
     try:
         payload = json.loads(stdout)
     except json.JSONDecodeError:
-        return _unparseable(exit_code, stderr)
-    if not isinstance(payload, dict):
-        return _unparseable(exit_code, stderr)
+        return None
+    return payload if isinstance(payload, dict) else None
+
+
+def _find_error(exit_code, payload):
     if exit_code != 0 or _is_error_payload(payload):
-        report = _failure(exit_code, _describe_error(payload, stderr))
-        report["session_id"] = payload.get("session_id")
-        return report
-    return {
-        "status": "success",
-        "grok_exit_code": exit_code,
-        "session_id": payload.get("session_id"),
-        "cwd": payload.get("cwd"),
-        "num_turns": payload.get("num_turns"),
-        "result": payload.get("result"),
-    }
+        return (
+            payload.get("message")
+            or payload.get("error")
+            or payload.get("subtype")
+            or f"grok exited with code {exit_code}"
+        )
+    stop_reason = payload.get("stopReason") or payload.get("stop_reason")
+    if stop_reason != SUCCESS_STOP_REASON:
+        # Grok's docs: treat an unrecognized stop reason as not a success.
+        return f"grok stopped with {stop_reason!r}, not {SUCCESS_STOP_REASON!r}"
+    return None
 
 
 def _is_error_payload(payload):
     return payload.get("type") == "error" or payload.get("is_error") is True
 
 
-def _describe_error(payload, stderr):
-    detail = payload.get("message") or payload.get("error") or payload.get("subtype")
-    return f"{detail or 'unknown grok error'}; stderr: {stderr.strip()}"
-
-
-def _unparseable(exit_code, stderr):
-    return _failure(exit_code, f"unparseable grok output; stderr: {stderr.strip()}")
+def _with_session(report, session):
+    report["session_id"] = report.get("session_id") or session.session_id
+    if session.worktree:
+        report["worktree"] = session.worktree
+    return report
 
 
 def _failure(exit_code, error):
@@ -133,8 +231,15 @@ def _emit(report):
     }.get(report["status"], EXIT_FAILURE)
 
 
+class _ReportingParser(argparse.ArgumentParser):
+    # argparse exits 2 on bad arguments, the code reserved for "refused";
+    # raising lets main() report it as a failure instead.
+    def error(self, message):
+        raise UsageError(message)
+
+
 def _parse_args(argv):
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = _ReportingParser(description=__doc__)
     parser.add_argument("task", nargs="?", default="", help="Task text for Grok")
     parser.add_argument("--cwd", required=True, help="Repository to work in")
     parser.add_argument("--skill", help="Grok skill to invoke as /<skill>")
