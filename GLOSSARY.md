@@ -16,7 +16,7 @@ _Avoid_: 插件（Plugin）、工具（Tool）、擴充（Extension）、動作�
 _Avoid_: 內部插件（Internal plugin）
 
 **Private Skill**:
-由本專案使用者自行撰寫、因內容不可公開而存放於不納入版控之 `private-skills/` 的技能；與 **Custom Skill**、**Third-party Skill** 並列，僅部署至本機，不打包進 **Claude Plugin**。
+由本專案使用者自行撰寫、因內容不可公開而存放於 `private-skills/` 的技能；整個目錄不納入版控。
 _Avoid_: 本機技能（Local skill）、私有工具（Private tool）、草稿技能（Draft skill）
 
 **Third-party Skill**:

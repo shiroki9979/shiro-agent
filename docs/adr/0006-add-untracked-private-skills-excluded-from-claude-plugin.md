@@ -10,7 +10,7 @@
 
 [ADR-0002](0002-separate-custom-and-third-party-skills.md) 定下兩種技能來源：[Custom Skill](../../GLOSSARY.md) 納入版控，[Third-party Skill](../../GLOSSARY.md) 不納入版控但依 [Skill Lock](../../GLOSSARY.md) 還原。含私密內容的技能放進前者會被提交到公開 repo；放進後者雖然會被編譯，卻會被當成第三方依賴，可能在依 Skill Lock 還原或更新時被清掉，語意也錯置。
 
-因此新增第三種技能來源 [Private Skill](../../GLOSSARY.md)：repo 根目錄下一個固定的目錄，整個被 git 忽略，目錄內不保留任何進版控的檔案；位置與放法見 [AGENTS.md](../../AGENTS.md) 與 [技能撰寫指南](../skill-authoring-guide.md)。Private Skill 的編譯比照 Custom Skill（展開共用規範、套用保留名稱檢查），部署沿用 [ADR-0003](0003-multi-target-global-skills-dispatch.md) 的全域技能目錄與部署清單，不另設部署目標。
+因此新增第三種技能來源 [Private Skill](../../GLOSSARY.md)：repo 根目錄下一個固定的目錄，整個被 git 忽略，目錄內不保留任何進版控的檔案；位置與放法見 [AGENTS.md](../../AGENTS.md) 與 [技能撰寫指南](../skill-authoring-guide.md)。Private Skill 的編譯比照 Custom Skill（展開共用規範、套用保留名稱檢查），部署沿用 [ADR-0003](0003-multi-target-global-skills-dispatch.md) 的全域技能目錄與部署清單（部署時記下已部署檔案的紀錄，來源刪除後據此清掉舊副本），不另設部署目標。
 
 Private Skill 不打包進 [Claude Plugin](../../GLOSSARY.md)：上傳 claude.ai 會讓內容離開本機，與它不公開的目的相反。Claude Plugin 只收 Custom Skill 與 Third-party Skill。
 
