@@ -1,7 +1,7 @@
 # Agent 指南：shiro-agent
 
 > 建立日期：2026-08-24
-> 最後更新：2026-12-09
+> 最後更新：2026-12-17
 
 本專案為跨平台 AI 開發環境（Antigravity, Cursor, Claude 等）之設定檔、共用行為規範與 Agent Skills 集中管理庫。
 
@@ -12,6 +12,7 @@
 - **共用規範**：[shared/](shared) 為規範唯一修改點，包含 [identity.md](shared/identity.md)、[coding-style.md](shared/coding-style.md) 與 [writing-style.md](shared/writing-style.md)。主標題採用 `##`（H2）以適配入口模板 `# Rules` 的單一 H1 結構。嚴禁直接在 `configs/` 或 `dist/` 硬編碼修改共用規則。
 - **自建技能**：[custom-skills/](custom-skills)，每個技能必須包含 `SKILL.md`。支援以 `<!-- INCLUDE:shared/... -->` 標籤動態注入共用規範。
 - **第三方技能**：[skills-lock.json](skills-lock.json) 為唯一來源紀錄，檔案不納入版控；新 clone 後執行 `make skills-restore` 還原至本機 `.agents/skills/`，再以社群標準 CLI（`npx skills`）管理。完整技能功能與架構請參閱 [docs/third-party-skills.md](docs/third-party-skills.md)。
+- **Private Skill**：內容不可公開（內部流程、主機名稱、客戶資訊）的技能放於 `private-skills/<技能名稱>/SKILL.md`。整個目錄不納入版控；編譯與部署比照自建技能，但不打包進 Claude Plugin，換機器也不會隨 repo 帶走；依據見 [ADR-0006](docs/adr/0006-add-untracked-private-skills-excluded-from-claude-plugin.md)。
 - **Skill Addendum**：需調整第三方技能時，於 [skill-addenda/](skill-addenda) 新增 `<技能名稱>.md`，編譯時附加至輸出的 `SKILL.md`，不修改 `.agents/skills/` 原檔；依據見 [ADR-0004](docs/adr/0004-append-local-addenda-to-third-party-skills.md)。
 - **目標設定**：[configs/](configs) 存放針對各 Agent 的入口設定與特定設定檔（`antigravity/`、`codex/`、`cursor/`、`claude/`）。
 - **架構決策與術語**：術語遵循 [GLOSSARY.md](GLOSSARY.md)，重大架構決策記錄於 [docs/adr/](docs/adr)，格式以 `domain-modeling` 的 ADR-FORMAT 為基準，並依 [adr-writing](custom-skills/adr-writing/SKILL.md) 的本地延伸規則撰寫。
@@ -40,7 +41,7 @@
    - 新增自建技能、調整觸發範圍或驗證技能行為時，參閱 [技能撰寫與驗證指南](docs/skill-authoring-guide.md)。
    - 技能描述（`description`）為觸發路徑之 Context Pointer，語句首字前置關鍵動詞或領域名詞，精確定義適用情境。
    - 遵守漸進式揭露（Progressive Disclosure）：高頻或共通指引留在本體，邊界與深入參考拆分至獨立文件。
-   - 自建技能（`custom-skills/`）與第三方技能（`.agents/skills/`）目錄名稱不得衝突。
+   - 自建技能（`custom-skills/`）、第三方技能（`.agents/skills/`）與 Private Skill（`private-skills/`）三種來源的目錄名稱不得互相衝突。
 2. **架構決策紀錄 (ADR)**：
    - 提議或新增 ADR 須滿足「難以逆轉、無脈絡下令人意外、源自真實取捨」三大門檻，並依循 [adr-writing](custom-skills/adr-writing/SKILL.md)；依據見 [ADR-0005](docs/adr/0005-keep-only-current-decisions-in-adrs.md)。
 3. **測試與品質把關**：
