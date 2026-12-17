@@ -6,7 +6,7 @@ description: Grok 派工：把任務或技能交給 xAI Grok Build CLI 在背景
 # delegate-to-grok
 
 > 建立日期：2026-12-10
-> 最後更新：2026-12-17
+> 最後更新：2026-12-18
 
 以 [`scripts/delegate.py`](scripts/delegate.py) 呼叫 `grok -p` 執行一個任務，讀回 JSON 報告後由呼叫端驗收，最後清理本次建立的 worktree。Grok 以 `--always-approve` 執行，會直接改檔與執行指令；隔離、驗收與清理是本技能的責任。
 
@@ -36,6 +36,7 @@ python3 <本技能目錄>/scripts/delegate.py --cwd <repo> [--skill <name>] [--m
 - 任務文字放在 `--` 之後，以 `-` 開頭的文字（例如 `-h`）才不會被當成腳本參數。
 - 實作類任務常超過數分鐘，以背景方式執行（Claude Code 為 Bash 的 `run_in_background`），完成後再讀輸出。
 - 派出後立即回報：腳本啟動 Grok 前會在 stderr 印出一行 `{"event": "dispatched", ...}`，含 `model`、`effort`、`session_id`，使用 worktree 時另有 `worktree` 與 `base_commit`（worktree 建立時依據的 commit）。讀出這一行（背景執行時讀一次輸出檔即可），向使用者說明派給哪個 model、用哪個 effort，以及 session 與 worktree。
+- 查詢進度：執行中的 session 以 `grok export <session_id>` 輸出為 Markdown（預設輸出到 stdout；給第二個參數則寫入該檔，檔案不可已存在），列出 Grok 已完成的每則訊息與每次工具呼叫。內容以完成的訊息為單位更新，進行中的那一步不會出現。使用者問進度時讀最後幾段回報，不必等派工結束。
 - `--resume <session_id>` 接續同一 session：`--cwd` 傳上次報告的 `cwd`；報告沒有 `cwd` 時（例如逾時），以 `grok worktree show <worktree>` 輸出的 `Path` 代替。腳本不會另開 worktree，以沿用 session 留下的未提交改動。
 - 其他參數：`--max-turns`（預設 200）、`--timeout` 秒數（預設 3600）。
 - `grok` 不在 PATH 時，設定環境變數 `GROK_BIN` 為絕對路徑（官方安裝位置為 `~/.local/bin/grok`）。
