@@ -14,7 +14,9 @@ import stat
 import tempfile
 import zipfile
 from collections.abc import Iterable
+from enum import Enum
 from pathlib import Path
+from typing import NamedTuple
 
 INCLUDE_PATTERN = re.compile(r"<!--\s*INCLUDE:([^\s>]+)\s*-->")
 
@@ -22,12 +24,19 @@ INCLUDE_PATTERN = re.compile(r"<!--\s*INCLUDE:([^\s>]+)\s*-->")
 CLAUDE_RESERVED_SKILL_NAME = "synced"
 CLAUDE_RESERVED_SKILL_PREFIX = "anthropic-skills"
 
-# 技能來源類別 → repo 內來源目錄；依序掃描，任兩個來源同名即中止編譯
-SKILL_SOURCES: dict[str, str] = {
-    "custom": "custom-skills",
-    "third-party": ".agents/skills",
-    "private": "private-skills",
-}
+
+# 依序掃描，任兩個來源同名即中止編譯
+class SkillSource(Enum):
+    CUSTOM = "custom-skills"
+    THIRD_PARTY = ".agents/skills"
+    PRIVATE = "private-skills"
+
+
+class DiscoveredSkill(NamedTuple):
+    source: SkillSource
+    directory: Path
+
+
 SKILL_ADDENDA_DIR = "skill-addenda"
 SKILLS_LOCK_FILE = "skills-lock.json"
 # 第三方技能不納入版控，新 clone 須先依 skills-lock.json 還原
@@ -41,7 +50,7 @@ MISSING_SKILL_NAME_LIMIT = 8
 CLAUDE_PLUGIN_NAME = "shiro-agent"
 CLAUDE_PLUGIN_DESCRIPTION = "shiro-agent 編譯的個人 Agent Skills（自建與第三方）"
 # Private Skill 不打包進 Claude Plugin，避免私密內容隨上傳離開本機
-CLAUDE_PLUGIN_SKILL_KINDS = ("custom", "third-party")
+CLAUDE_PLUGIN_SKILL_SOURCES = (SkillSource.CUSTOM, SkillSource.THIRD_PARTY)
 # zip 時間戳下限；固定後相同來源產出相同 bytes，可比對 hash 判斷是否需重新上傳
 ZIP_TIMESTAMP = (1980, 1, 1, 0, 0, 0)
 # claude.ai 上傳時拒絕 description 含 XML 標籤的技能，整個 plugin 都會被退回
@@ -141,20 +150,27 @@ def load_skill_addenda(repo_root: Path) -> dict[str, Path]:
 
 
 def validate_skill_addenda(
-    addenda: dict[str, Path], discovered_skills: dict[str, tuple[str, Path]]
+    addenda: dict[str, Path], discovered_skills: dict[str, DiscoveredSkill]
 ) -> None:
     """補充段落只服務第三方技能；對不到時中斷，避免上游移除或名稱打錯後靜默失效。"""
     for skill_name in addenda:
-        origin, _ = discovered_skills.get(skill_name, (None, None))
-        if origin != "third-party":
+        if not is_third_party_skill(discovered_skills, skill_name):
             raise ValueError(
-                f"Skill addendum '{skill_name}' has no matching third-party skill in '.agents/skills/'; "
+                f"Skill addendum '{skill_name}' has no matching third-party skill "
+                f"in '{SkillSource.THIRD_PARTY.value}/'; "
                 f"custom and private skills are edited directly. {SKILLS_RESTORE_HINT}"
             )
 
 
+def is_third_party_skill(
+    discovered_skills: dict[str, DiscoveredSkill], skill_name: str
+) -> bool:
+    skill = discovered_skills.get(skill_name)
+    return skill is not None and skill.source is SkillSource.THIRD_PARTY
+
+
 def validate_locked_skills_restored(
-    repo_root: Path, discovered_skills: dict[str, tuple[str, Path]]
+    repo_root: Path, discovered_skills: dict[str, DiscoveredSkill]
 ) -> None:
     """skills-lock.json 列出的第三方技能皆須已還原，避免靜默編譯出缺漏的 dist/。"""
     lock_file = repo_root / SKILLS_LOCK_FILE
@@ -162,9 +178,7 @@ def validate_locked_skills_restored(
         return
     locked = json.loads(lock_file.read_text(encoding="utf-8")).get("skills", {})
     missing = sorted(
-        name
-        for name in locked
-        if discovered_skills.get(name, (None, None))[0] != "third-party"
+        name for name in locked if not is_third_party_skill(discovered_skills, name)
     )
     if missing:
         if len(missing) <= MISSING_SKILL_NAME_LIMIT:
@@ -184,45 +198,51 @@ def append_skill_addendum(skill_md: Path, addendum_path: Path, repo_root: Path) 
     skill_md.write_text(f"{base}\n\n{addendum}", encoding="utf-8")
 
 
-def discover_skills(repo_root: Path) -> dict[str, tuple[str, Path]]:
-    """依 SKILL_SOURCES 收集含 SKILL.md 的技能目錄，回傳 {技能名稱: (來源類別, 技能目錄)}。"""
-    discovered_skills: dict[str, tuple[str, Path]] = {}
-    for kind, source_dir in SKILL_SOURCES.items():
-        source_root = repo_root / source_dir
-        if not source_root.exists():
-            continue
-        for skill_dir in source_root.glob("*"):
-            if not (skill_dir.is_dir() and (skill_dir / "SKILL.md").exists()):
-                continue
-            existing = discovered_skills.get(skill_dir.name)
-            if existing is not None:
-                raise ValueError(
-                    f"Skill name collision detected for '{skill_dir.name}': exists in both "
-                    f"'{SKILL_SOURCES[existing[0]]}/' and '{source_dir}/'."
-                )
-            discovered_skills[skill_dir.name] = (kind, skill_dir)
+def discover_skills(repo_root: Path) -> dict[str, DiscoveredSkill]:
+    """依 SkillSource 順序收集含 SKILL.md 的技能目錄，回傳 {技能名稱: DiscoveredSkill}。"""
+    discovered_skills: dict[str, DiscoveredSkill] = {}
+    for source in SkillSource:
+        add_source_skills(discovered_skills, repo_root, source)
     return discovered_skills
+
+
+def add_source_skills(
+    discovered_skills: dict[str, DiscoveredSkill], repo_root: Path, source: SkillSource
+) -> None:
+    source_root = repo_root / source.value
+    if not source_root.exists():
+        return
+    for skill_dir in source_root.glob("*"):
+        if not (skill_dir.is_dir() and (skill_dir / "SKILL.md").exists()):
+            continue
+        existing = discovered_skills.get(skill_dir.name)
+        if existing is not None:
+            raise ValueError(
+                f"Skill name collision detected for '{skill_dir.name}': exists in both "
+                f"'{existing.source.value}/' and '{source.value}/'."
+            )
+        discovered_skills[skill_dir.name] = DiscoveredSkill(source, skill_dir)
 
 
 def write_skills(
     repo_root: Path,
     skills_out: Path,
-    source_kinds: Iterable[str] = tuple(SKILL_SOURCES),
+    sources: Iterable[SkillSource] = tuple(SkillSource),
 ) -> list[tuple[str, Path]]:
-    """編譯 source_kinds 指定來源類別的 Skills 至 skills_out/<技能名稱>/。
+    """編譯 sources 指定來源的 Skills 至 skills_out/<技能名稱>/。
 
-    同名、Skill Addendum 與 skills-lock.json 檢查涵蓋全部來源，不受 source_kinds 影響。
+    同名、Skill Addendum 與 skills-lock.json 檢查涵蓋全部來源，不受 sources 影響。
     回傳 (技能名稱, 技能內相對路徑) 清單，供呼叫端決定部署去向。
     """
     written: list[tuple[str, Path]] = []
-    included_kinds = set(source_kinds)
+    included_sources = set(sources)
     discovered_skills = discover_skills(repo_root)
 
     validate_locked_skills_restored(repo_root, discovered_skills)
     addenda = load_skill_addenda(repo_root)
     validate_skill_addenda(addenda, discovered_skills)
-    for skill_name, (kind, skill_dir) in discovered_skills.items():
-        if kind not in included_kinds:
+    for skill_name, (source, skill_dir) in discovered_skills.items():
+        if source not in included_sources:
             continue
         validate_skill_name(skill_name)
         dest_skill_dir = skills_out / skill_name
@@ -276,9 +296,7 @@ def compile_claude_plugin(repo_root: Path, out_dir: Path) -> list[tuple[Path, Pa
     """
     target_out = out_dir / "claude-plugin"
     plugin_dir = target_out / CLAUDE_PLUGIN_NAME
-    write_skills(
-        repo_root, plugin_dir / "skills", source_kinds=CLAUDE_PLUGIN_SKILL_KINDS
-    )
+    write_skills(repo_root, plugin_dir / "skills", sources=CLAUDE_PLUGIN_SKILL_SOURCES)
     validate_claude_ai_skill_descriptions(plugin_dir / "skills")
 
     manifest = plugin_dir / ".claude-plugin" / "plugin.json"
@@ -482,7 +500,7 @@ def validate_output_dir(repo_root: Path, out_dir: Path) -> None:
     if repo_root.is_relative_to(out_dir):
         raise ValueError(f"Output directory overlaps repository: {out_dir}")
     for source_name in [
-        *SKILL_SOURCES.values(),
+        *(source.value for source in SkillSource),
         ".agents",
         "configs",
         "shared",
