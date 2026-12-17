@@ -1,7 +1,7 @@
 # Shiro Agent
 
 > 建立日期：2026-08-23
-> 最後更新：2026-11-23
+> 最後更新：2026-12-17
 
 跨開發環境之多 Agent 設定檔、共用行為規範與標準化 Agent Skills 的集中管理系統。
 
@@ -13,7 +13,11 @@ _Avoid_: 插件（Plugin）、工具（Tool）、擴充（Extension）、動作�
 
 **Custom Skill**:
 由本專案自主撰寫與維護、存放於 `custom-skills/` 並支援動態引入共用規範的自有技能。
-_Avoid_: 內部插件（Internal plugin）、本機技能（Local skill）、私有工具（Private tool）
+_Avoid_: 內部插件（Internal plugin）
+
+**Private Skill**:
+由本專案使用者自行撰寫、因內容不可公開而存放於不納入版控之 `private-skills/` 的技能；與 **Custom Skill**、**Third-party Skill** 並列，僅部署至本機，不打包進 **Claude Plugin**。
+_Avoid_: 本機技能（Local skill）、私有工具（Private tool）、草稿技能（Draft skill）
 
 **Third-party Skill**:
 透過 Agent Skills CLI 安裝並記錄於 `skills-lock.json`、存放於 `.agents/skills/` 的外部社群技能；檔案不納入版控，依 lock 檔還原。
