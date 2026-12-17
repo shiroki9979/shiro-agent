@@ -10,7 +10,7 @@ import sys
 import tempfile
 import time
 import unittest
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -29,16 +29,48 @@ def load_delegate_module():
 delegate = load_delegate_module()
 
 
+GROK_MODELS_STDOUT = """You are logged in with cursor.com.
+
+Default model: grok-4.7
+
+Available models:
+  - default
+  * grok-4.7 (default)
+  - grok-4.6
+"""
+
+
 class FakeRunner:
-    def __init__(self, returncode=0, stdout="", stderr="", raises=None):
+    """Answers `grok models` like Grok 2.0.21 and records every other run."""
+
+    def __init__(
+        self,
+        returncode=0,
+        stdout="",
+        stderr="",
+        raises=None,
+        models_stdout=GROK_MODELS_STDOUT,
+    ):
         self.returncode = returncode
         self.stdout = stdout
         self.stderr = stderr
         self.raises = raises
+        self.models_stdout = models_stdout
+        self.model_lookups = 0
         self.calls = []
 
     def __call__(self, command, env, timeout):
-        self.calls.append({"command": command, "env": env, "timeout": timeout})
+        if command[1:] == ["models"]:
+            self.model_lookups += 1
+            return 0, self.models_stdout, ""
+        self.calls.append(
+            {
+                "command": command,
+                "env": env,
+                "timeout": timeout,
+                "stderr_so_far": sys.stderr.getvalue(),
+            }
+        )
         if self.raises is not None:
             raise self.raises
         return self.returncode, self.stdout, self.stderr
@@ -75,10 +107,15 @@ def flag_value(command, flag):
 
 
 def run_main(argv, runner, env=None):
-    stdout = io.StringIO()
-    with redirect_stdout(stdout):
+    exit_code, report, _ = run_main_with_stderr(argv, runner, env)
+    return exit_code, report
+
+
+def run_main_with_stderr(argv, runner, env=None):
+    stdout, stderr = io.StringIO(), io.StringIO()
+    with redirect_stdout(stdout), redirect_stderr(stderr):
         exit_code = delegate.main(argv, env=env or {}, run=runner)
-    return exit_code, json.loads(stdout.getvalue())
+    return exit_code, json.loads(stdout.getvalue()), stderr.getvalue()
 
 
 class TestDelegateCommand(unittest.TestCase):
@@ -137,6 +174,52 @@ class TestDelegateCommand(unittest.TestCase):
         self.assertFalse(any(p.startswith("--worktree") for p in command))
         self.assertFalse(any(p.startswith("--session-id") for p in command))
 
+    def test_default_model_comes_from_grok_and_effort_defaults_to_high(self):
+        runner = FakeRunner(stdout=grok_result())
+
+        run_main(["--cwd", "/repo", "task"], runner)
+
+        self.assertEqual(flag_value(runner.command, "--model"), "grok-4.7")
+        self.assertEqual(flag_value(runner.command, "--reasoning-effort"), "high")
+
+    def test_explicit_model_and_effort_are_used_without_lookup(self):
+        runner = FakeRunner(stdout=grok_result())
+
+        run_main(
+            ["--cwd", "/repo", "--model", "grok-4.6", "--effort", "low", "task"],
+            runner,
+        )
+
+        self.assertEqual(flag_value(runner.command, "--model"), "grok-4.6")
+        self.assertEqual(flag_value(runner.command, "--reasoning-effort"), "low")
+        self.assertEqual(runner.model_lookups, 0)
+
+    def test_unknown_default_model_reports_failure_without_running_grok(self):
+        runner = FakeRunner(stdout=grok_result(), models_stdout="Not logged in\n")
+
+        exit_code, report = run_main(["--cwd", "/repo", "task"], runner)
+
+        self.assertEqual(exit_code, 1)
+        self.assertEqual(report["status"], "failed")
+        self.assertIn("--model", report["error"])
+        self.assertEqual(runner.calls, [])
+
+    def test_dispatch_is_announced_on_stderr_before_grok_runs(self):
+        runner = FakeRunner(stdout=grok_result())
+
+        run_main_with_stderr(["--cwd", "/repo", "task"], runner)
+
+        announcement = json.loads(runner.calls[0]["stderr_so_far"])
+        self.assertEqual(announcement["event"], "dispatched")
+        self.assertEqual(announcement["model"], "grok-4.7")
+        self.assertEqual(announcement["effort"], "high")
+        self.assertEqual(
+            announcement["session_id"], flag_value(runner.command, "--session-id")
+        )
+        self.assertEqual(
+            announcement["worktree"], flag_value(runner.command, "--worktree")
+        )
+
     def test_child_process_is_marked_as_delegated(self):
         runner = FakeRunner(stdout=grok_result())
 
@@ -157,6 +240,15 @@ class TestDelegateResult(unittest.TestCase):
         self.assertEqual(report["session_id"], "s-1")
         self.assertEqual(report["result"], "done")
         self.assertEqual(report["cwd"], "/home/u/.grok/worktrees/repo/delegate-1")
+
+    def test_report_names_requested_and_actually_used_models(self):
+        stdout = grok_result(modelUsage={"grok-4.7": {}, "grok-4.6-mini": {}})
+
+        _, report = run_main(["--cwd", "/repo", "task"], FakeRunner(stdout=stdout))
+
+        self.assertEqual(report["model"], "grok-4.7")
+        self.assertEqual(report["effort"], "high")
+        self.assertEqual(report["models_used"], ["grok-4.6-mini", "grok-4.7"])
 
     def test_refusal_with_zero_exit_reports_failure_and_keeps_reply(self):
         stdout = grok_result(stopReason="refusal", result="I can't help with that")

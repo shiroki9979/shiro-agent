@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
 """Delegate one task to the xAI Grok Build CLI in headless mode.
 
-Prints a single JSON report on stdout; exits 0 on success, 1 on failure
-(including invalid arguments), 2 when refused by the recursion guard.
+Announces the dispatch (model, effort, session, worktree) as one JSON line
+on stderr before grok starts, then prints a single JSON report on stdout;
+exits 0 on success, 1 on failure (including invalid arguments), 2 when
+refused by the recursion guard.
 """
 
 import argparse
 import json
 import os
+import re
 import signal
 import subprocess
 import sys
@@ -18,6 +21,10 @@ DEPTH_ENV = "SHIRO_DELEGATE_DEPTH"
 GROK_BIN_ENV = "GROK_BIN"
 DEFAULT_MAX_TURNS = 200
 DEFAULT_TIMEOUT_SECONDS = 3600
+# Passed explicitly so the announced effort is the one that runs.
+DEFAULT_EFFORT = "high"
+MODEL_LOOKUP_TIMEOUT_SECONDS = 60
+DEFAULT_MODEL_LINE = re.compile(r"^Default model:\s*(\S+)", re.MULTILINE)
 TERMINATE_GRACE_SECONDS = 10
 SUCCESS_STOP_REASON = "end_turn"
 WORKTREE_PREFIX = "delegate-"
@@ -27,12 +34,18 @@ EXIT_FAILURE = 1
 EXIT_REFUSED = 2
 
 
-class Session(NamedTuple):
+class Dispatch(NamedTuple):
     session_id: str
     worktree: str | None
+    model: str
+    effort: str
 
 
 class UsageError(Exception):
+    pass
+
+
+class DispatchError(Exception):
     pass
 
 
@@ -45,23 +58,56 @@ def main(argv=None, env=None, run=None):
         return _emit(_failure(None, f"invalid arguments: {error}"))
     if env.get(DEPTH_ENV):
         return _emit(_refused_report())
-    session = plan_session(args)
-    command = build_command(args, session, grok_bin=env.get(GROK_BIN_ENV, "grok"))
-    return _emit(_run_grok(command, session, env, args.timeout, run))
+    return _emit(_delegate(args, env, run))
 
 
-def plan_session(args):
+def _delegate(args, env, run):
+    grok_bin = env.get(GROK_BIN_ENV, "grok")
+    child_env = {**env, DEPTH_ENV: "1"}
+    try:
+        model = args.model or lookup_default_model(grok_bin, child_env, run)
+    except DispatchError as error:
+        return _failure(None, str(error))
+    dispatch = plan_dispatch(args, model)
+    _announce(dispatch)
+    command = build_command(args, dispatch, grok_bin)
+    return _run_grok(command, dispatch, child_env, args.timeout, run)
+
+
+def lookup_default_model(grok_bin, env, run):
+    """Read the account's default model from `grok models`."""
+    try:
+        _, stdout, _ = run([grok_bin, "models"], env, MODEL_LOOKUP_TIMEOUT_SECONDS)
+    except (OSError, subprocess.TimeoutExpired) as error:
+        raise DispatchError(_model_lookup_error(error)) from error
+    match = DEFAULT_MODEL_LINE.search(stdout)
+    if match is None:
+        raise DispatchError(_model_lookup_error("no 'Default model:' line"))
+    return match.group(1)
+
+
+def _model_lookup_error(reason):
+    return f"cannot determine grok's default model ({reason}); pass --model"
+
+
+def plan_dispatch(args, model):
+    effort = args.effort or DEFAULT_EFFORT
     if args.resume:
-        return Session(args.resume, None)
+        return Dispatch(args.resume, None, model, effort)
     worktree = None if args.no_worktree else _new_worktree_name()
-    return Session(str(uuid.uuid4()), worktree)
+    return Dispatch(str(uuid.uuid4()), worktree, model, effort)
+
+
+def _announce(dispatch):
+    announcement = {"event": "dispatched", **dispatch._asdict()}
+    print(json.dumps(announcement, ensure_ascii=False), file=sys.stderr, flush=True)
 
 
 def _new_worktree_name():
     return f"{WORKTREE_PREFIX}{uuid.uuid4().hex[:WORKTREE_SUFFIX_LENGTH]}"
 
 
-def build_command(args, session, grok_bin):
+def build_command(args, dispatch, grok_bin):
     # `-p=<prompt>`: `-p` takes an optional value, so a prompt starting with
     # "-" would otherwise be parsed as grok flags.
     command = [
@@ -75,8 +121,10 @@ def build_command(args, session, grok_bin):
         "--max-turns",
         str(args.max_turns),
         "--no-auto-update",
+        f"--model={dispatch.model}",
+        f"--reasoning-effort={dispatch.effort}",
     ]
-    return command + _session_flags(args.resume, session)
+    return command + _session_flags(args.resume, dispatch)
 
 
 def _session_flags(resume, session):
@@ -100,10 +148,9 @@ def _build_prompt(skill, task):
     return f"/{skill} {task}".rstrip()
 
 
-def _run_grok(command, session, env, timeout, run):
-    child_env = {**env, DEPTH_ENV: "1"}
+def _run_grok(command, dispatch, env, timeout, run):
     try:
-        exit_code, stdout, stderr = run(command, child_env, timeout)
+        exit_code, stdout, stderr = run(command, env, timeout)
     except subprocess.TimeoutExpired:
         report = {
             "status": "timeout",
@@ -117,7 +164,7 @@ def _run_grok(command, session, env, timeout, run):
         )
     else:
         report = parse_result(exit_code, stdout, stderr)
-    return _with_session(report, session)
+    return _with_dispatch(report, dispatch)
 
 
 def run_in_process_group(command, env, timeout):
@@ -172,6 +219,7 @@ def parse_result(exit_code, stdout, stderr):
         "cwd": payload.get("cwd"),
         "num_turns": payload.get("num_turns"),
         "result": payload.get("result") or payload.get("text"),
+        "models_used": sorted(payload.get("modelUsage") or {}),
     }
     if error:
         report["error"] = f"{error}; stderr: {stderr.strip()}"
@@ -205,10 +253,12 @@ def _is_error_payload(payload):
     return payload.get("type") == "error" or payload.get("is_error") is True
 
 
-def _with_session(report, session):
-    report["session_id"] = report.get("session_id") or session.session_id
-    if session.worktree:
-        report["worktree"] = session.worktree
+def _with_dispatch(report, dispatch):
+    report["session_id"] = report.get("session_id") or dispatch.session_id
+    report["model"] = dispatch.model
+    report["effort"] = dispatch.effort
+    if dispatch.worktree:
+        report["worktree"] = dispatch.worktree
     return report
 
 
@@ -244,6 +294,12 @@ def _parse_args(argv):
     parser.add_argument("--cwd", required=True, help="Repository to work in")
     parser.add_argument("--skill", help="Grok skill to invoke as /<skill>")
     parser.add_argument("--resume", help="Session id to continue")
+    parser.add_argument(
+        "--model", help="Grok model id; defaults to the account's default model"
+    )
+    parser.add_argument(
+        "--effort", help=f"Reasoning effort; defaults to {DEFAULT_EFFORT}"
+    )
     parser.add_argument(
         "--no-worktree",
         action="store_true",
