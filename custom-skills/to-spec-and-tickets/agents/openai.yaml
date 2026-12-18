@@ -1,0 +1,5 @@
+interface:
+  display_name: "To Spec and Tickets"
+  short_description: "Turn the current conversation into a spec and its tickets in one run, published to the project issue tracker."
+policy:
+  allow_implicit_invocation: false
