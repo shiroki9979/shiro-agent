@@ -1,8 +1,8 @@
 # xAI Grok Build CLI 無頭模式與腳本化使用研究
 
 建立日期：2026-12-17  
-最後更新：2026-12-17  
-查證範圍：docs.grok.com 的 Grok Build Terminal UI 官方文件（2026-12-17 存取），以及本機安裝的 `grok 2.0.21 (87734434fd21, public 1.0.112) [unified]`。本機來源分兩種：`grok --help`、`grok help` 與子命令 `--help` 的輸出，標為「本機 grok 2.0.21 --help」；二進位檔內嵌的使用手冊文字（檔名如 `14-headless-mode.md`，以 `strings` 讀取，未執行任何 prompt），標為「本機 grok 2.0.21 內嵌文件 `<檔名>`」。官方 changelog（`https://grok.com/product/build/changelog`）回應 HTTP 403，未納入。
+最後更新：2026-12-18  
+查證範圍：docs.grok.com 的 Grok Build Terminal UI 官方文件（2026-12-17 存取），以及本機安裝的 `grok 2.0.21 (87734434fd21, public 1.0.112) [unified]`。本機來源分兩種：`grok --help`、`grok help` 與子命令 `--help` 的輸出，標為「本機 grok 2.0.21 --help」；安裝時附帶的使用手冊 Markdown 文件（位於 `~/.grok/docs/user-guide/`，檔名如 `14-headless-mode.md`、`08-skills.md`，抽查段落與執行檔內嵌的手冊相符），標為「本機 grok 2.0.21 內嵌文件 `<檔名>`」。Grok 升級後重新查證時，本機行為一律從 `~/.grok/docs/user-guide/` 開始 `grep`，再以 `--help` 輸出補充。官方 changelog（`https://grok.com/product/build/changelog`）回應 HTTP 403，未納入。
 
 ## 結論摘要
 
