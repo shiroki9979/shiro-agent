@@ -203,7 +203,10 @@ def append_skill_addendum(skill_md: Path, addendum_path: Path, repo_root: Path) 
 
 
 def discover_skills(repo_root: Path) -> dict[str, DiscoveredSkill]:
-    """依 SkillSource 順序收集含 SKILL.md 的技能目錄，回傳 {技能名稱: DiscoveredSkill}。"""
+    """依 SkillSource 順序收集含 SKILL.md 的技能目錄，回傳 {技能名稱: DiscoveredSkill}。
+
+    custom-skills/ 與 private-skills/ 下缺少 SKILL.md 的目錄視為錯誤，避免技能靜默消失。
+    """
     discovered_skills: dict[str, DiscoveredSkill] = {}
     for source in SkillSource:
         add_source_skills(discovered_skills, repo_root, source)
@@ -217,14 +220,10 @@ def add_source_skills(
     if not source_root.exists():
         return
     for skill_dir in source_root.glob("*"):
-        if not skill_dir.is_dir() or is_skipped_skill_file(Path(skill_dir.name)):
+        if not skill_dir.is_dir():
             continue
-        if not (skill_dir / "SKILL.md").exists():
-            if source in SKILL_MD_REQUIRED_SOURCES:
-                raise FileNotFoundError(
-                    f"Skill directory '{source.value}/{skill_dir.name}' has no "
-                    "SKILL.md: add SKILL.md or delete the directory."
-                )
+        if not has_skill_md(skill_dir):
+            reject_required_skill_without_skill_md(skill_dir, source)
             continue
         existing = discovered_skills.get(skill_dir.name)
         if existing is not None:
@@ -233,6 +232,24 @@ def add_source_skills(
                 f"'{existing.source.value}/' and '{source.value}/'."
             )
         discovered_skills[skill_dir.name] = DiscoveredSkill(source, skill_dir)
+
+
+def has_skill_md(skill_dir: Path) -> bool:
+    # 比對實際檔名：大小寫不敏感的檔案系統（macOS、Windows）上 exists() 會把 skill.md 當成 SKILL.md
+    return any(item.name == "SKILL.md" for item in skill_dir.iterdir())
+
+
+def reject_required_skill_without_skill_md(
+    skill_dir: Path, source: SkillSource
+) -> None:
+    if source not in SKILL_MD_REQUIRED_SOURCES:
+        return
+    if is_skipped_skill_file(Path(skill_dir.name)):
+        return
+    raise FileNotFoundError(
+        f"Skill directory '{source.value}/{skill_dir.name}' has no "
+        "SKILL.md: add SKILL.md or delete the directory."
+    )
 
 
 def write_skills(
