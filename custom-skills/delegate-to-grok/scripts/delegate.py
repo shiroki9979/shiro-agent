@@ -6,8 +6,9 @@ on stderr before grok starts, then prints a single JSON report on stdout;
 exits 0 on success, 1 on failure (including invalid arguments), 2 when
 refused by the recursion guard.
 
-The Grok CLI behaviour this script relies on (flags, output format, exit
-codes, timeouts) is documented with sources in docs/grok-cli-research.md.
+The Grok CLI behavior this script relies on (flags, output format, exit
+codes, timeouts) is documented with sources in docs/grok-cli-research.md
+of the shiro-agent repository.
 """
 
 import argparse
