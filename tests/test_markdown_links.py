@@ -34,10 +34,10 @@ def tracked_markdown_files():
     ]
 
 
-def find_broken_links(markdown_path, repo_root=None):
+def find_broken_links(markdown_path, repo_root):
     """回傳 Markdown 檔中目標不存在的相對連結。
 
-    給定 repo_root 時，自建技能與 Skill Addendum 內的連結依部署後的技能目錄佈局解析。
+    自建技能與 Skill Addendum 內的連結依部署後的技能目錄佈局解析。
     """
     text = _strip_code(markdown_path.read_text(encoding="utf-8"))
     targets = INLINE_LINK.findall(text) + REFERENCE_DEFINITION.findall(text)
@@ -70,25 +70,36 @@ def _is_relative(target):
 
 
 def _target_exists(markdown_path, file_part, repo_root):
-    if repo_root is not None:
-        deployed = _deployed_skill_path(markdown_path, repo_root)
-        if deployed is not None:
-            resolved = posixpath.normpath(
-                posixpath.join(posixpath.dirname(deployed), file_part)
-            )
-            skill, _, rest = resolved.partition("/")
-            if resolved != ".." and not resolved.startswith("../"):
-                return _skill_file_exists(repo_root, skill, rest)
-    return (markdown_path.parent / file_part).exists()
+    deployed_target = _deployed_target(markdown_path, file_part, repo_root)
+    if deployed_target is None:
+        return (markdown_path.parent / file_part).exists()
+    skill, _, rest = deployed_target.partition("/")
+    return _skill_file_exists(repo_root, skill, rest)
 
 
-def _deployed_skill_path(markdown_path, repo_root):
+def _deployed_target(markdown_path, file_part, repo_root):
+    """回傳連結目標部署後相對於技能根目錄的路徑。
+
+    非技能檔案，或目標跳出技能根目錄（例如指向 repo 文件）時回傳 None，改依來源位置解析。
+    """
+    deployed = _deployed_skill_path(markdown_path.relative_to(repo_root))
+    if deployed is None:
+        return None
+    resolved = posixpath.normpath(
+        posixpath.join(posixpath.dirname(deployed), file_part)
+    )
+    if resolved == ".." or resolved.startswith("../"):
+        return None
+    return resolved
+
+
+def _deployed_skill_path(relative_path):
     """回傳檔案部署後相對於技能根目錄的路徑；非技能檔案回傳 None。"""
-    parts = markdown_path.relative_to(repo_root).parts
-    if len(parts) >= 3 and parts[0] == "custom-skills":
-        return posixpath.join(*parts[1:])
-    if len(parts) == 2 and parts[0] == "skill-addenda":
-        return posixpath.join(Path(parts[1]).stem, "SKILL.md")
+    top, *rest = relative_path.parts
+    if top == "custom-skills" and len(rest) > 1:  # custom-skills/<技能>/<檔案>
+        return posixpath.join(*rest)
+    if top == "skill-addenda" and len(rest) == 1:  # skill-addenda/<技能>.md
+        return posixpath.join(Path(rest[0]).stem, "SKILL.md")
     return None
 
 
@@ -105,7 +116,7 @@ def _third_party_skills(repo_root):
     return lock["skills"].keys()
 
 
-class FindBrokenLinksTest(unittest.TestCase):
+class TempRepoTestCase(unittest.TestCase):
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
         self.root = Path(self._tmp.name)
@@ -119,10 +130,12 @@ class FindBrokenLinksTest(unittest.TestCase):
         path.write_text(content, encoding="utf-8")
         return path
 
+
+class FindBrokenLinksTest(TempRepoTestCase):
     def test_reports_relative_link_to_missing_file(self):
         doc = self.write("doc.md", "See [guide](missing.md).\n")
 
-        self.assertEqual(find_broken_links(doc), ["missing.md"])
+        self.assertEqual(find_broken_links(doc, self.root), ["missing.md"])
 
     def test_ignores_external_links_and_pure_anchors(self):
         doc = self.write(
@@ -131,7 +144,7 @@ class FindBrokenLinksTest(unittest.TestCase):
             "[c](mailto:me@example.com) [d](#section)\n",
         )
 
-        self.assertEqual(find_broken_links(doc), [])
+        self.assertEqual(find_broken_links(doc, self.root), [])
 
     def test_checks_file_part_of_link_with_anchor(self):
         self.write("docs/guide.md", "# Guide\n")
@@ -140,7 +153,7 @@ class FindBrokenLinksTest(unittest.TestCase):
             "[ok](guide.md#guide) [bad](gone.md#top)\n",
         )
 
-        self.assertEqual(find_broken_links(doc), ["gone.md#top"])
+        self.assertEqual(find_broken_links(doc, self.root), ["gone.md#top"])
 
     def test_ignores_links_inside_code(self):
         doc = self.write(
@@ -156,7 +169,7 @@ class FindBrokenLinksTest(unittest.TestCase):
             "~~~\n",
         )
 
-        self.assertEqual(find_broken_links(doc), [])
+        self.assertEqual(find_broken_links(doc, self.root), [])
 
     def test_reports_reference_definition_to_missing_file(self):
         doc = self.write(
@@ -164,26 +177,16 @@ class FindBrokenLinksTest(unittest.TestCase):
             "See [guide][g] and [site][s].\n\n[g]: missing.md\n[s]: https://example.com\n",
         )
 
-        self.assertEqual(find_broken_links(doc), ["missing.md"])
+        self.assertEqual(find_broken_links(doc, self.root), ["missing.md"])
 
 
-class SkillLinksTest(unittest.TestCase):
+class SkillLinksTest(TempRepoTestCase):
     """技能間的連結依部署後的技能目錄佈局解析（第三方技能不納入版控）。"""
 
     def setUp(self):
-        self._tmp = tempfile.TemporaryDirectory()
-        self.root = Path(self._tmp.name)
+        super().setUp()
         self.write("skills-lock.json", '{"skills": {"third-party": {}}}')
         self.write("custom-skills/sibling/SKILL.md", "# Sibling\n")
-
-    def tearDown(self):
-        self._tmp.cleanup()
-
-    def write(self, relative_path, content):
-        path = self.root / relative_path
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(content, encoding="utf-8")
-        return path
 
     def test_custom_skill_may_link_to_sibling_and_third_party_skills(self):
         doc = self.write(

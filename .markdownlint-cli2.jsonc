@@ -11,7 +11,9 @@
     // 表格儲存格內換行只能用 <br>；其餘 HTML 仍禁止。
     "MD033": { "allowed_elements": ["br"] }
   },
-  // 與 ruff 排除範圍一致：第三方技能、封存技能與編譯產物。
+  // 與 ruff 排除範圍一致：遵循 .gitignore（ruff 預設行為，涵蓋 private-skills/ 等本機檔案），
+  // 另排除受版控的封存技能。
   "globs": ["**/*.md"],
-  "ignores": [".agents/**", "archived-skills/**", "dist/**", "node_modules/**"]
+  "gitignore": true,
+  "ignores": [".agents/**", "archived-skills/**", "dist/**"]
 }
