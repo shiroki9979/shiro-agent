@@ -382,6 +382,36 @@ class TestBuild(unittest.TestCase):
 
         self.assertEqual(user_file.read_text(encoding="utf-8"), "keep me")
 
+    def test_compile_skills_rejects_skill_directory_without_skill_md(self):
+        for source in ["custom-skills", "private-skills"]:
+            with self.subTest(source=source):
+                # Arrange
+                broken_dir = self.root_dir / source / "broken-skill"
+                (broken_dir / "scripts").mkdir(parents=True)
+                (broken_dir / "skill.md").write_text("# Typo", encoding="utf-8")
+
+                # Act / Assert
+                try:
+                    with self.assertRaises(FileNotFoundError) as ctx:
+                        compile_targets(
+                            ["skills"], self.root_dir, self.root_dir / "dist"
+                        )
+                    self.assertIn(f"{source}/broken-skill", str(ctx.exception))
+                    self.assertIn("SKILL.md", str(ctx.exception))
+                finally:
+                    shutil.rmtree(broken_dir)
+
+    def test_compile_skills_ignores_hidden_and_bytecode_cache_skill_directories(self):
+        for name in [".scratch", "__pycache__"]:
+            (self.root_dir / "custom-skills" / name).mkdir()
+
+        compile_targets(["skills"], self.root_dir, self.root_dir / "dist")
+
+        skills_out = self.root_dir / "dist" / ".agents" / "skills"
+        self.assertTrue((skills_out / "custom-skill" / "SKILL.md").exists())
+        self.assertFalse((skills_out / ".scratch").exists())
+        self.assertFalse((skills_out / "__pycache__").exists())
+
     def test_compile_skills_skips_hidden_files_and_bytecode_cache(self):
         (self.custom_skill_dir / ".DS_Store").write_text("junk", encoding="utf-8")
         (self.custom_skill_dir / ".scratch").mkdir()
