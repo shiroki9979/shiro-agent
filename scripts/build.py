@@ -32,6 +32,10 @@ class SkillSource(Enum):
     PRIVATE = "private-skills"
 
 
+# 第三方技能由 skills-lock.json 還原，完整性另由 validate_locked_skills_restored 把關
+SKILL_MD_REQUIRED_SOURCES = {SkillSource.CUSTOM, SkillSource.PRIVATE}
+
+
 class DiscoveredSkill(NamedTuple):
     source: SkillSource
     directory: Path
@@ -213,7 +217,14 @@ def add_source_skills(
     if not source_root.exists():
         return
     for skill_dir in source_root.glob("*"):
-        if not (skill_dir.is_dir() and (skill_dir / "SKILL.md").exists()):
+        if not skill_dir.is_dir() or is_skipped_skill_file(Path(skill_dir.name)):
+            continue
+        if not (skill_dir / "SKILL.md").exists():
+            if source in SKILL_MD_REQUIRED_SOURCES:
+                raise FileNotFoundError(
+                    f"Skill directory '{source.value}/{skill_dir.name}' has no "
+                    "SKILL.md: add SKILL.md or delete the directory."
+                )
             continue
         existing = discovered_skills.get(skill_dir.name)
         if existing is not None:
