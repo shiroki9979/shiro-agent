@@ -1,7 +1,7 @@
 # 第三方 Agent Skills 功能與架構參考手冊
 
 建立日期：2026-08-24  
-最後更新：2026-12-17
+最後更新：2026-12-18
 本文件詳細彙整透過社群標準 CLI（`npx skills` / [skills-lock.json](../skills-lock.json)）安裝之 62 個第三方 Agent Skills。內容涵蓋套件來源、觸發情境、運作機制、輸出產物與核心工作流程。
 
 第三方技能檔案不納入版控：[skills-lock.json](../skills-lock.json) 是唯一來源紀錄，新 clone 後執行 `make skills-restore` 還原至本機 `.agents/skills/`。下方技能連結指向 lock 檔鎖定 commit 的上游 `SKILL.md`。
@@ -161,12 +161,14 @@ Matt Pocock 技能體系定義了一套從構想到交付的標準工作流路�
 - **來源**：`mattpocock/skills` (`skills/engineering/to-spec/`)
 - **觸發情境**：對話訪談收斂後，將討論結果轉化為標準規格文件並發布至 Issue Tracker。
 - **功能描述**：**不進行額外提問**，純粹綜合當前上下文資訊。依標準模板產出：問題陳述、解決方案、詳盡使用者故事（User Stories）、實作決策（不含易過期的具體檔案路徑）、測試決策（明確約定 Seam）與範圍外事項（Out of Scope），標記為 `ready-for-agent`。
+- **相依自建技能**：[custom-skills/to-spec-and-tickets](../custom-skills/to-spec-and-tickets/SKILL.md) 依序讀取 `to-spec` 與 `to-tickets`，以行為描述覆寫兩者的銜接與確認點（Local Markdown tracker 不確認；其他 tracker 於發布前合併確認一次目標、Seam 與工單拆分；工單掛為 spec 的 sub-issue）；`make skills-update` 更新本技能後，須確認覆寫仍對應上游的 Seam 確認與發布行為。手動觸發限制僅涵蓋 Claude（`disable-model-invocation`）與 Codex（`agents/openai.yaml`），Cursor 與 Antigravity 無對應機制。
 
 #### [`to-tickets`](https://github.com/mattpocock/skills/blob/fe3b143d813e0d9f0b22531e4e4c5f239745d643/skills/engineering/to-tickets/SKILL.md)
 
 - **來源**：`mattpocock/skills` (`skills/engineering/to-tickets/`)
 - **觸發情境**：規格書完成後，需要拆解為可獨立執行之開發工單時。
 - **功能描述**：將規格切分為端到端垂直切片（Tracer-bullet）工單，每張工單皆明確宣告阻擋依賴邊（Blocking Edges）。針對大範圍破壞性重構（Wide Refactor）自動套用 **Expand–Contract** 策略。支援發布至本地 Markdown（`.scratch/<feature>/issues/`）或線上 Issue Tracker（GitHub / GitLab / Linear）。
+- **相依自建技能**：[custom-skills/to-spec-and-tickets](../custom-skills/to-spec-and-tickets/SKILL.md)，覆寫內容見上方 `to-spec` 條目；`make skills-update` 更新本技能後，須確認覆寫仍對應上游的拆分確認與發布行為。
 
 ---
 
