@@ -9,4 +9,4 @@ Explain like I'm someone who knows nothing about this topic, using a HTML artifa
 
 Topic: $ARGUMENTS
 
-原始參照：https://github.com/anthropics/claude-plugins-community/blob/main/eli5/skills/eli5/SKILL.md
+原始參照：<https://github.com/anthropics/claude-plugins-community/blob/main/eli5/skills/eli5/SKILL.md>

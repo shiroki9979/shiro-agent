@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help build deploy dry-run test lint format skills-list skills-add skills-update skills-restore release
+.PHONY: help build deploy dry-run test lint lint-md format skills-list skills-add skills-update skills-restore release
 
 help: ## 顯示所有可用指令與說明
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-15s\033[0m %s\n", $$1, $$2}'
@@ -19,6 +19,9 @@ test: ## 執行單元測試套件
 lint: ## 執行 ruff 靜態檢查與格式檢查
 	uv run ruff check .
 	uv run ruff format --check .
+
+lint-md: ## 以 markdownlint-cli2 檢查 Markdown 格式 (設定見 .markdownlint-cli2.jsonc)
+	npx --yes markdownlint-cli2@0.23.3
 
 format: ## 以 ruff 自動修正並格式化 Python 程式碼
 	uv run ruff check --fix .

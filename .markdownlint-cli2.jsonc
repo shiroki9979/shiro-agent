@@ -1,0 +1,17 @@
+// markdownlint-cli2 設定：從預設規則出發，只關閉與本 repo 既有寫法衝突的規則。
+// 執行：make lint-md
+{
+  "config": {
+    "default": true,
+    // 中文段落不手動換行，一段即一行。
+    "MD013": false,
+    // shared/ 與 skill-addenda/ 是注入既有 H1（入口模板的 # Rules、技能的 SKILL.md）之下的片段，
+    // 依 AGENTS.md 規定以 H2 開頭；技能本體也可能直接從 H2 開始。
+    "MD041": false,
+    // 表格儲存格內換行只能用 <br>；其餘 HTML 仍禁止。
+    "MD033": { "allowed_elements": ["br"] }
+  },
+  // 與 ruff 排除範圍一致：第三方技能、封存技能與編譯產物。
+  "globs": ["**/*.md"],
+  "ignores": [".agents/**", "archived-skills/**", "dist/**", "node_modules/**"]
+}

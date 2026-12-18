@@ -6,7 +6,7 @@ These amendments come from the local skill build and take precedence over the st
 
 Use exactly this round format in place of the one above; each question starts with its bold `Q` line and ends with its bold Recommendation line:
 
-```
+```markdown
 **Q1 - <question title>**
 
 <the decision and its context, ending in an open question>

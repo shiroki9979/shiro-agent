@@ -257,7 +257,7 @@ Auto memory 由 Claude 自行寫入 `~/.claude/projects/<project>/memory/`（`ME
 
 ### 需決策事項與取捨
 
-**1. settings.json 部署策略**
+#### 1. settings.json 部署策略
 
 | 方案 | 優點 | 成本／風險 | 適用情境 |
 | :--- | :--- | :--- | :--- |
@@ -267,7 +267,7 @@ Auto memory 由 Claude 自行寫入 `~/.claude/projects/<project>/memory/`（`ME
 
 建議：短期 A；若要管理 `permissions.deny`、`hooks` 等，採 C，並在 `tests/test_build.py` 先寫合併行為測試。
 
-**2. 共用規範的組裝方式**
+#### 2. 共用規範的組裝方式
 
 | 方案 | 優點 | 成本／風險 |
 | :--- | :--- | :--- |
@@ -277,7 +277,7 @@ Auto memory 由 Claude 自行寫入 `~/.claude/projects/<project>/memory/`（`ME
 
 建議維持現行 build 期展開。註：若 INCLUDE 未展開，HTML 註解會被 Claude Code 剝除，因此漏展開時不會出錯而是**靜默缺少內容**，現行 `FileNotFoundError` 檢查可避免此情況。
 
-**3. 專案層 AGENTS.md**
+#### 3. 專案層 AGENTS.md
 
 本 repo 根目錄只有 `AGENTS.md`、沒有 `CLAUDE.md`，在 v2.1.277 以上的預設設定下 Claude Code 會直接讀取 `AGENTS.md`，且 `~/.claude/CLAUDE.md` 不影響此判斷。無需新增專案 `CLAUDE.md`；若需支援較舊版本或停用 `agents-md` plugin 的環境，再加入僅含 `@AGENTS.md` 的 `CLAUDE.md`。[官方 Memory 文件](https://code.claude.com/docs/en/memory)
 
