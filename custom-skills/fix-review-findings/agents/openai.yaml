@@ -1,0 +1,5 @@
+interface:
+  display_name: "Fix Review Findings"
+  short_description: "Fix the findings of a /code-review report that are worth fixing, with subagents, on the reviewed branch."
+policy:
+  allow_implicit_invocation: false

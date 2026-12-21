@@ -1,7 +1,7 @@
 # 第三方 Agent Skills 功能與架構參考手冊
 
 建立日期：2026-08-24  
-最後更新：2026-12-18
+最後更新：2026-12-21
 本文件詳細彙整透過社群標準 CLI（`npx skills` / [skills-lock.json](../skills-lock.json)）安裝之 62 個第三方 Agent Skills。內容涵蓋套件來源、觸發情境、運作機制、輸出產物與核心工作流程。
 
 第三方技能檔案不納入版控：[skills-lock.json](../skills-lock.json) 是唯一來源紀錄，新 clone 後執行 `make skills-restore` 還原至本機 `.agents/skills/`。下方技能連結指向 lock 檔鎖定 commit 的上游 `SKILL.md`。
@@ -14,17 +14,17 @@
 
 | 分類領域 | 包含技能 | 核心功能摘要 |
 | :--- | :--- | :--- |
-| **1. 流程導航與探索** | [`ask-matt`](https://github.com/mattpocock/skills/blob/9169c92c5e536f285f006f878095963b4afc675e/skills/engineering/ask-matt/SKILL.md), [`find-skills`](https://github.com/vercel-labs/skills/blob/57217cf86ba38148a57af9e90d14a4c049558330/skills/find-skills/SKILL.md) | 技能路由器、開源生態系技能搜尋與安裝 |
+| **1. 流程導航與探索** | [`ask-matt`](https://github.com/mattpocock/skills/blob/9169c92c5e536f285f006f878095963b4afc675e/skills/engineering/ask-matt/SKILL.md), [`find-skills`](https://github.com/vercel-labs/skills/blob/fbf1a44bbc4ba991ba6efdba08580f82dbbb8c75/skills/find-skills/SKILL.md) | 技能路由器、開源生態系技能搜尋與安裝 |
 | **2. 需求質詢與決策** | [`grilling`](https://github.com/mattpocock/skills/blob/9169c92c5e536f285f006f878095963b4afc675e/skills/productivity/grilling/SKILL.md), [`grill-me`](https://github.com/mattpocock/skills/blob/5863806dd4e15c63174bee4e7515a4256792ecfa/skills/productivity/grill-me/SKILL.md), [`grill-with-docs`](https://github.com/mattpocock/skills/blob/5863806dd4e15c63174bee4e7515a4256792ecfa/skills/engineering/grill-with-docs/SKILL.md), [`to-questionnaire`](https://github.com/mattpocock/skills/blob/5863806dd4e15c63174bee4e7515a4256792ecfa/skills/productivity/to-questionnaire/SKILL.md), [`wait-what`](https://github.com/mattpocock/skills/blob/5863806dd4e15c63174bee4e7515a4256792ecfa/skills/productivity/wait-what/SKILL.md) | 設計樹質詢原型、無狀態/狀態化訪談、問卷生成、重述對齊 |
-| **3. 宏觀規劃與迷霧探索** | [`wayfinder`](https://github.com/mattpocock/skills/blob/9169c92c5e536f285f006f878095963b4afc675e/skills/engineering/wayfinder/SKILL.md) | 超大型任務決策地圖（Map）與決策工單驅散戰爭迷霧 |
-| **4. 領域建模與架構設計** | [`domain-modeling`](https://github.com/mattpocock/skills/blob/9169c92c5e536f285f006f878095963b4afc675e/skills/engineering/domain-modeling/SKILL.md), [`codebase-design`](https://github.com/mattpocock/skills/blob/5863806dd4e15c63174bee4e7515a4256792ecfa/skills/engineering/codebase-design/SKILL.md), [`improve-codebase-architecture`](https://github.com/mattpocock/skills/blob/9169c92c5e536f285f006f878095963b4afc675e/skills/engineering/improve-codebase-architecture/SKILL.md), [`setup-ts-deep-modules`](https://github.com/mattpocock/skills/blob/9169c92c5e536f285f006f878095963b4afc675e/skills/in-progress/setup-ts-deep-modules/SKILL.md) | 領域語言收斂與 ADR 門檻、深模組（Deep Module）設計詞彙、視覺化架構報告、TypeScript 邊界隔離配置 |
+| **3. 宏觀規劃與迷霧探索** | [`wayfinder`](https://github.com/mattpocock/skills/blob/6634aff3416b6cd9cc6ac825ab68349096ff35eb/skills/engineering/wayfinder/SKILL.md) | 超大型任務決策地圖（Map）與決策工單驅散戰爭迷霧 |
+| **4. 領域建模與架構設計** | [`domain-modeling`](https://github.com/mattpocock/skills/blob/9169c92c5e536f285f006f878095963b4afc675e/skills/engineering/domain-modeling/SKILL.md), [`codebase-design`](https://github.com/mattpocock/skills/blob/5863806dd4e15c63174bee4e7515a4256792ecfa/skills/engineering/codebase-design/SKILL.md), [`improve-codebase-architecture`](https://github.com/mattpocock/skills/blob/6634aff3416b6cd9cc6ac825ab68349096ff35eb/skills/engineering/improve-codebase-architecture/SKILL.md), [`setup-ts-deep-modules`](https://github.com/mattpocock/skills/blob/9169c92c5e536f285f006f878095963b4afc675e/skills/in-progress/setup-ts-deep-modules/SKILL.md) | 領域語言收斂與 ADR 門檻、深模組（Deep Module）設計詞彙、視覺化架構報告、TypeScript 邊界隔離配置 |
 | **5. 規格制定與工單拆分** | [`to-spec`](https://github.com/mattpocock/skills/blob/5863806dd4e15c63174bee4e7515a4256792ecfa/skills/engineering/to-spec/SKILL.md), [`to-tickets`](https://github.com/mattpocock/skills/blob/fe3b143d813e0d9f0b22531e4e4c5f239745d643/skills/engineering/to-tickets/SKILL.md) | 對話無訪談綜合規格書、Tracer-bullet 垂直切片與阻擋依賴工單拆解 |
-| **6. 開發實作與測試驅動** | [`implement`](https://github.com/mattpocock/skills/blob/9169c92c5e536f285f006f878095963b4afc675e/skills/engineering/implement/SKILL.md), [`implement-spec`](https://github.com/mattpocock/skills/blob/9169c92c5e536f285f006f878095963b4afc675e/skills/engineering/implement-spec/SKILL.md), [`tdd`](https://github.com/mattpocock/skills/blob/5863806dd4e15c63174bee4e7515a4256792ecfa/skills/engineering/tdd/SKILL.md), [`prototype`](https://github.com/mattpocock/skills/blob/9169c92c5e536f285f006f878095963b4afc675e/skills/engineering/prototype/SKILL.md), [`migrate-to-shoehorn`](https://github.com/mattpocock/skills/blob/5863806dd4e15c63174bee4e7515a4256792ecfa/skills/misc/migrate-to-shoehorn/SKILL.md), [`frontend-design`](https://github.com/anthropics/skills/blob/e4bb5d960d87126ff3b3a8af1a104b7db67560ba/skills/frontend-design/SKILL.md), [`mcp-builder`](https://github.com/anthropics/skills/blob/e4bb5d960d87126ff3b3a8af1a104b7db67560ba/skills/mcp-builder/SKILL.md), [`webapp-testing`](https://github.com/anthropics/skills/blob/e4bb5d960d87126ff3b3a8af1a104b7db67560ba/skills/webapp-testing/SKILL.md), [`skill-creator`](https://github.com/anthropics/skills/blob/e4bb5d960d87126ff3b3a8af1a104b7db67560ba/skills/skill-creator/SKILL.md) | 單 Session/多 Agent 並行實作、TDD 垂直切片、邏輯與 UI 拋棄式原型、測試型別斷言遷移、反模板化前端視覺、MCP Server 建構、Playwright 本機測試、Skill 撰寫與評測 |
-| **7. 程式碼審查與除錯維護** | [`code-review`](https://github.com/mattpocock/skills/blob/9169c92c5e536f285f006f878095963b4afc675e/skills/engineering/code-review/SKILL.md), [`diagnosing-bugs`](https://github.com/mattpocock/skills/blob/5863806dd4e15c63174bee4e7515a4256792ecfa/skills/engineering/diagnosing-bugs/SKILL.md), [`pr`](https://github.com/mattpocock/skills/blob/5863806dd4e15c63174bee4e7515a4256792ecfa/skills/engineering/pr/SKILL.md) | 規範與需求雙軸並行 Code Review、頑固 Bug 與效能回歸診斷閉環、視覺化 PR 說明與合併風險評估 |
-| **8. 工單分流與儲存庫配置** | [`setup-matt-pocock-skills`](https://github.com/mattpocock/skills/blob/9169c92c5e536f285f006f878095963b4afc675e/skills/engineering/setup-matt-pocock-skills/SKILL.md), [`triage`](https://github.com/mattpocock/skills/blob/5863806dd4e15c63174bee4e7515a4256792ecfa/skills/engineering/triage/SKILL.md) | 儲存庫 Issue Tracker 與標籤初始化配置、議題與外部 PR 狀態機分流 |
-| **9. 交接、輔助與寫作系統** | [`handoff`](https://github.com/mattpocock/skills/blob/9169c92c5e536f285f006f878095963b4afc675e/skills/productivity/handoff/SKILL.md), [`claude-handoff`](https://github.com/mattpocock/skills/blob/5863806dd4e15c63174bee4e7515a4256792ecfa/skills/in-progress/claude-handoff/SKILL.md), [`research`](https://github.com/mattpocock/skills/blob/5863806dd4e15c63174bee4e7515a4256792ecfa/skills/engineering/research/SKILL.md), [`wizard`](https://github.com/mattpocock/skills/blob/9169c92c5e536f285f006f878095963b4afc675e/skills/engineering/wizard/SKILL.md), [`teach`](https://github.com/mattpocock/skills/blob/9169c92c5e536f285f006f878095963b4afc675e/skills/productivity/teach/SKILL.md), [`loop-me`](https://github.com/mattpocock/skills/blob/5863806dd4e15c63174bee4e7515a4256792ecfa/skills/in-progress/loop-me/SKILL.md), [`writing-for-agents`](https://github.com/mattpocock/skills/blob/5863806dd4e15c63174bee4e7515a4256792ecfa/skills/productivity/writing-for-agents/SKILL.md), [`writing-fragments`](https://github.com/mattpocock/skills/blob/5863806dd4e15c63174bee4e7515a4256792ecfa/skills/in-progress/writing-fragments/SKILL.md), [`writing-shape`](https://github.com/mattpocock/skills/blob/5863806dd4e15c63174bee4e7515a4256792ecfa/skills/in-progress/writing-shape/SKILL.md), [`writing-beats`](https://github.com/mattpocock/skills/blob/5863806dd4e15c63174bee4e7515a4256792ecfa/skills/in-progress/writing-beats/SKILL.md), [`git-guardrails-claude-code`](https://github.com/mattpocock/skills/blob/5863806dd4e15c63174bee4e7515a4256792ecfa/skills/misc/git-guardrails-claude-code/SKILL.md), [`setup-pre-commit`](https://github.com/mattpocock/skills/blob/5863806dd4e15c63174bee4e7515a4256792ecfa/skills/misc/setup-pre-commit/SKILL.md), [`scaffold-exercises`](https://github.com/mattpocock/skills/blob/5863806dd4e15c63174bee4e7515a4256792ecfa/skills/misc/scaffold-exercises/SKILL.md), [`doc-coauthoring`](https://github.com/anthropics/skills/blob/e4bb5d960d87126ff3b3a8af1a104b7db67560ba/skills/doc-coauthoring/SKILL.md), [`internal-comms`](https://github.com/anthropics/skills/blob/e4bb5d960d87126ff3b3a8af1a104b7db67560ba/skills/internal-comms/SKILL.md), [`retro`](https://github.com/mattpocock/skills/blob/9169c92c5e536f285f006f878095963b4afc675e/skills/engineering/retro/SKILL.md) | 對話交接文件/背景派發、一手來源研究、人工操作互動式嚮導、長期教學工作區、生活工作流規格化、Agent 文件寫作準則、寫作三部曲、Git 防護鉤子、Pre-commit 與練習題骨架、結構化共寫文件、內部溝通套版、Session 回顧與 Agent 環境改善 |
+| **6. 開發實作與測試驅動** | [`implement`](https://github.com/mattpocock/skills/blob/6634aff3416b6cd9cc6ac825ab68349096ff35eb/skills/engineering/implement/SKILL.md), [`implement-spec`](https://github.com/mattpocock/skills/blob/9169c92c5e536f285f006f878095963b4afc675e/skills/engineering/implement-spec/SKILL.md), [`tdd`](https://github.com/mattpocock/skills/blob/5863806dd4e15c63174bee4e7515a4256792ecfa/skills/engineering/tdd/SKILL.md), [`prototype`](https://github.com/mattpocock/skills/blob/9169c92c5e536f285f006f878095963b4afc675e/skills/engineering/prototype/SKILL.md), [`migrate-to-shoehorn`](https://github.com/mattpocock/skills/blob/5863806dd4e15c63174bee4e7515a4256792ecfa/skills/misc/migrate-to-shoehorn/SKILL.md), [`frontend-design`](https://github.com/anthropics/skills/blob/e4bb5d960d87126ff3b3a8af1a104b7db67560ba/skills/frontend-design/SKILL.md), [`mcp-builder`](https://github.com/anthropics/skills/blob/e4bb5d960d87126ff3b3a8af1a104b7db67560ba/skills/mcp-builder/SKILL.md), [`webapp-testing`](https://github.com/anthropics/skills/blob/e4bb5d960d87126ff3b3a8af1a104b7db67560ba/skills/webapp-testing/SKILL.md), [`skill-creator`](https://github.com/anthropics/skills/blob/e4bb5d960d87126ff3b3a8af1a104b7db67560ba/skills/skill-creator/SKILL.md) | 單 Session/多 Agent 並行實作、TDD 垂直切片、邏輯與 UI 拋棄式原型、測試型別斷言遷移、反模板化前端視覺、MCP Server 建構、Playwright 本機測試、Skill 撰寫與評測 |
+| **7. 程式碼審查與除錯維護** | [`code-review`](https://github.com/mattpocock/skills/blob/6634aff3416b6cd9cc6ac825ab68349096ff35eb/skills/engineering/code-review/SKILL.md), [`diagnosing-bugs`](https://github.com/mattpocock/skills/blob/5863806dd4e15c63174bee4e7515a4256792ecfa/skills/engineering/diagnosing-bugs/SKILL.md), [`pr`](https://github.com/mattpocock/skills/blob/5863806dd4e15c63174bee4e7515a4256792ecfa/skills/engineering/pr/SKILL.md) | 規範與需求雙軸並行 Code Review、頑固 Bug 與效能回歸診斷閉環、視覺化 PR 說明與合併風險評估 |
+| **8. 工單分流與儲存庫配置** | [`setup-matt-pocock-skills`](https://github.com/mattpocock/skills/blob/6634aff3416b6cd9cc6ac825ab68349096ff35eb/skills/engineering/setup-matt-pocock-skills/SKILL.md), [`triage`](https://github.com/mattpocock/skills/blob/5863806dd4e15c63174bee4e7515a4256792ecfa/skills/engineering/triage/SKILL.md) | 儲存庫 Issue Tracker 與標籤初始化配置、議題與外部 PR 狀態機分流 |
+| **9. 交接、輔助與寫作系統** | [`handoff`](https://github.com/mattpocock/skills/blob/9169c92c5e536f285f006f878095963b4afc675e/skills/productivity/handoff/SKILL.md), [`claude-handoff`](https://github.com/mattpocock/skills/blob/5863806dd4e15c63174bee4e7515a4256792ecfa/skills/in-progress/claude-handoff/SKILL.md), [`research`](https://github.com/mattpocock/skills/blob/5863806dd4e15c63174bee4e7515a4256792ecfa/skills/engineering/research/SKILL.md), [`wizard`](https://github.com/mattpocock/skills/blob/6634aff3416b6cd9cc6ac825ab68349096ff35eb/skills/engineering/wizard/SKILL.md), [`teach`](https://github.com/mattpocock/skills/blob/6634aff3416b6cd9cc6ac825ab68349096ff35eb/skills/productivity/teach/SKILL.md), [`loop-me`](https://github.com/mattpocock/skills/blob/5863806dd4e15c63174bee4e7515a4256792ecfa/skills/in-progress/loop-me/SKILL.md), [`writing-for-agents`](https://github.com/mattpocock/skills/blob/5863806dd4e15c63174bee4e7515a4256792ecfa/skills/productivity/writing-for-agents/SKILL.md), [`writing-fragments`](https://github.com/mattpocock/skills/blob/5863806dd4e15c63174bee4e7515a4256792ecfa/skills/in-progress/writing-fragments/SKILL.md), [`writing-shape`](https://github.com/mattpocock/skills/blob/5863806dd4e15c63174bee4e7515a4256792ecfa/skills/in-progress/writing-shape/SKILL.md), [`writing-beats`](https://github.com/mattpocock/skills/blob/5863806dd4e15c63174bee4e7515a4256792ecfa/skills/in-progress/writing-beats/SKILL.md), [`git-guardrails-claude-code`](https://github.com/mattpocock/skills/blob/5863806dd4e15c63174bee4e7515a4256792ecfa/skills/misc/git-guardrails-claude-code/SKILL.md), [`setup-pre-commit`](https://github.com/mattpocock/skills/blob/5863806dd4e15c63174bee4e7515a4256792ecfa/skills/misc/setup-pre-commit/SKILL.md), [`scaffold-exercises`](https://github.com/mattpocock/skills/blob/5863806dd4e15c63174bee4e7515a4256792ecfa/skills/misc/scaffold-exercises/SKILL.md), [`doc-coauthoring`](https://github.com/anthropics/skills/blob/e4bb5d960d87126ff3b3a8af1a104b7db67560ba/skills/doc-coauthoring/SKILL.md), [`internal-comms`](https://github.com/anthropics/skills/blob/e4bb5d960d87126ff3b3a8af1a104b7db67560ba/skills/internal-comms/SKILL.md), [`retro`](https://github.com/mattpocock/skills/blob/9169c92c5e536f285f006f878095963b4afc675e/skills/engineering/retro/SKILL.md) | 對話交接文件/背景派發、一手來源研究、人工操作互動式嚮導、長期教學工作區、生活工作流規格化、Agent 文件寫作準則、寫作三部曲、Git 防護鉤子、Pre-commit 與練習題骨架、結構化共寫文件、內部溝通套版、Session 回顧與 Agent 環境改善 |
 | **10. 文件產製與編輯** | [`docx`](https://github.com/anthropics/skills/blob/e4bb5d960d87126ff3b3a8af1a104b7db67560ba/skills/docx/SKILL.md), [`pptx`](https://github.com/anthropics/skills/blob/e4bb5d960d87126ff3b3a8af1a104b7db67560ba/skills/pptx/SKILL.md), [`pdf`](https://github.com/anthropics/skills/blob/e4bb5d960d87126ff3b3a8af1a104b7db67560ba/skills/pdf/SKILL.md), [`xlsx`](https://github.com/anthropics/skills/blob/e4bb5d960d87126ff3b3a8af1a104b7db67560ba/skills/xlsx/SKILL.md) | Word／PowerPoint／PDF／試算表之建立、讀取、編輯與轉換（Anthropic source-available，非 Apache 2.0） |
-| **11. 視覺設計與生成產出** | [`canvas-design`](https://github.com/anthropics/skills/blob/e4bb5d960d87126ff3b3a8af1a104b7db67560ba/skills/canvas-design/SKILL.md), [`algorithmic-art`](https://github.com/anthropics/skills/blob/e4bb5d960d87126ff3b3a8af1a104b7db67560ba/skills/algorithmic-art/SKILL.md), [`theme-factory`](https://github.com/anthropics/skills/blob/e4bb5d960d87126ff3b3a8af1a104b7db67560ba/skills/theme-factory/SKILL.md), [`brand-guidelines`](https://github.com/anthropics/skills/blob/e4bb5d960d87126ff3b3a8af1a104b7db67560ba/skills/brand-guidelines/SKILL.md), [`slack-gif-creator`](https://github.com/anthropics/skills/blob/e4bb5d960d87126ff3b3a8af1a104b7db67560ba/skills/slack-gif-creator/SKILL.md), [`web-artifacts-builder`](https://github.com/anthropics/skills/blob/e4bb5d960d87126ff3b3a8af1a104b7db67560ba/skills/web-artifacts-builder/SKILL.md), [`diagram-design`](https://github.com/cathrynlavery/diagram-design/blob/28471cd234817497e551aac4bbbdd4120ea800ef/skills/diagram-design/SKILL.md), [`show-me`](https://github.com/humanlayer/skills/blob/4d69d20f6e9b57b4fcf0d501ccfb1be961f0f329/plugins/show-me/skills/show-me/SKILL.md) | 靜態海報／藝術 PNG／PDF、p5.js 生成藝術、工件主題套用、Anthropic 品牌樣式、Slack GIF、複雜 React HTML artifact、54 種編輯級系統架構與流程圖表（HTML/SVG/PNG/PDF）、對話主題的精簡視覺化說明 |
+| **11. 視覺設計與生成產出** | [`canvas-design`](https://github.com/anthropics/skills/blob/e4bb5d960d87126ff3b3a8af1a104b7db67560ba/skills/canvas-design/SKILL.md), [`algorithmic-art`](https://github.com/anthropics/skills/blob/e4bb5d960d87126ff3b3a8af1a104b7db67560ba/skills/algorithmic-art/SKILL.md), [`theme-factory`](https://github.com/anthropics/skills/blob/e4bb5d960d87126ff3b3a8af1a104b7db67560ba/skills/theme-factory/SKILL.md), [`brand-guidelines`](https://github.com/anthropics/skills/blob/e4bb5d960d87126ff3b3a8af1a104b7db67560ba/skills/brand-guidelines/SKILL.md), [`slack-gif-creator`](https://github.com/anthropics/skills/blob/e4bb5d960d87126ff3b3a8af1a104b7db67560ba/skills/slack-gif-creator/SKILL.md), [`web-artifacts-builder`](https://github.com/anthropics/skills/blob/e4bb5d960d87126ff3b3a8af1a104b7db67560ba/skills/web-artifacts-builder/SKILL.md), [`diagram-design`](https://github.com/cathrynlavery/diagram-design/blob/95425ddeaa260935288e498ac36f1a8a7cbd90e6/skills/diagram-design/SKILL.md), [`show-me`](https://github.com/humanlayer/skills/blob/4d69d20f6e9b57b4fcf0d501ccfb1be961f0f329/plugins/show-me/skills/show-me/SKILL.md) | 靜態海報／藝術 PNG／PDF、p5.js 生成藝術、工件主題套用、Anthropic 品牌樣式、Slack GIF、複雜 React HTML artifact、54 種編輯級系統架構與流程圖表（HTML/SVG/PNG/PDF）、對話主題的精簡視覺化說明 |
 | **12. 極簡實作與防過度工程** | [`ponytail`](https://github.com/dietrichgebert/ponytail/blob/96608e078b2d5ea607c5c3b8b5a54d1c1fba6846/skills/ponytail/SKILL.md), [`ponytail-audit`](https://github.com/dietrichgebert/ponytail/blob/96608e078b2d5ea607c5c3b8b5a54d1c1fba6846/skills/ponytail-audit/SKILL.md), [`ponytail-debt`](https://github.com/dietrichgebert/ponytail/blob/96608e078b2d5ea607c5c3b8b5a54d1c1fba6846/skills/ponytail-debt/SKILL.md), [`ponytail-gain`](https://github.com/dietrichgebert/ponytail/blob/96608e078b2d5ea607c5c3b8b5a54d1c1fba6846/skills/ponytail-gain/SKILL.md), [`ponytail-help`](https://github.com/dietrichgebert/ponytail/blob/96608e078b2d5ea607c5c3b8b5a54d1c1fba6846/skills/ponytail-help/SKILL.md), [`ponytail-review`](https://github.com/dietrichgebert/ponytail/blob/96608e078b2d5ea607c5c3b8b5a54d1c1fba6846/skills/ponytail-review/SKILL.md) | 最短路徑 YAGNI 實作階梯、全儲存庫過度工程稽核、捷徑債務帳本追蹤、基準省工記分板、速查卡、過度複雜度審查 |
 
 ---
@@ -66,12 +66,12 @@ Matt Pocock 技能體系定義了一套從構想到交付的標準工作流路�
 - **功能描述**：技能體系的頂層路由器（Router）。內建完整的「Idea → Ship」主流程、三條匯入主流程的匝道（On-ramps：Triage, Diagnosing, Wayfinder）、程式碼健康維護與底層語彙對照表。
 - **輸入 / 輸出**：接收使用者當前情境描述，輸出推薦執行的技能名稱與下一步工作指引。
 
-#### [`find-skills`](https://github.com/vercel-labs/skills/blob/57217cf86ba38148a57af9e90d14a4c049558330/skills/find-skills/SKILL.md)
+#### [`find-skills`](https://github.com/vercel-labs/skills/blob/fbf1a44bbc4ba991ba6efdba08580f82dbbb8c75/skills/find-skills/SKILL.md)
 
 - **來源**：`vercel-labs/skills` (`skills/find-skills/`)
-- **觸發情境**：使用者詢問「是否有技能可以做 X」、「如何擴充 Agent 能力」或尋找特定工具/框架外掛時。
-- **功能描述**：透過 `npx skills find` 與 [skills.sh](https://skills.sh/) 搜尋開源生態系中的 Agent 技能，並依據安裝量、來源信譽與 GitHub Stars 進行品質把關後提供安裝指令。
-- **輸入 / 輸出**：關鍵字查詢，輸出推薦技能名稱、來源、安裝指令（`npx skills add <pkg> -g -y`）。
+- **觸發情境**：使用者要求尋找或安裝技能，或詢問是否有可安裝的技能能處理某項任務時；一般的操作問題不觸發。
+- **功能描述**：透過 `npx skills find` 與 [skills.sh](https://skills.sh/) 搜尋開源生態系中的 Agent 技能，並依據安裝量、來源信譽、GitHub Stars 與 skills.sh 安全稽核進行品質把關後提供安裝指令；搜尋結果視為不受信任的第三方資料，未經使用者明確確認不安裝。
+- **輸入 / 輸出**：關鍵字查詢，輸出推薦技能名稱、來源、安裝指令（`npx skills add <pkg>`，預設專案範圍，使用者明確要求才加 `-g`，不加 `-y`）。
 
 ---
 
@@ -114,7 +114,7 @@ Matt Pocock 技能體系定義了一套從構想到交付的標準工作流路�
 
 ### 類別 3：宏觀規劃與迷霧探索 (Wayfinding & Large Efforts)
 
-#### [`wayfinder`](https://github.com/mattpocock/skills/blob/9169c92c5e536f285f006f878095963b4afc675e/skills/engineering/wayfinder/SKILL.md)
+#### [`wayfinder`](https://github.com/mattpocock/skills/blob/6634aff3416b6cd9cc6ac825ab68349096ff35eb/skills/engineering/wayfinder/SKILL.md)
 
 - **來源**：`mattpocock/skills` (`skills/engineering/wayfinder/`)
 - **觸發情境**：面對跨多個 Session、範圍巨大且前方路徑模糊的專案（如全新大型系統、架構重構、完整課程規劃）時。
@@ -140,7 +140,7 @@ Matt Pocock 技能體系定義了一套從構想到交付的標準工作流路�
 - **觸發情境**：模組介面設計、尋找深模組重構機會、劃分測試邊界（Seam）或供其他技能調用共用語彙時。
 - **功能描述**：深模組（Deep Modules）架構底層規範。定義專用精確語彙：**Module**（模組）、**Interface**（介面完整知識面）、**Depth**（深度/槓桿率）、**Seam**（接縫）、**Adapter**（適配器）、**Leverage**（槓桿）、**Locality**（局部性）。提出「刪除測試（Deletion Test）」：若刪除模組會使複雜度回流至多個呼叫端，該模組即具備高價值。
 
-#### [`improve-codebase-architecture`](https://github.com/mattpocock/skills/blob/9169c92c5e536f285f006f878095963b4afc675e/skills/engineering/improve-codebase-architecture/SKILL.md)
+#### [`improve-codebase-architecture`](https://github.com/mattpocock/skills/blob/6634aff3416b6cd9cc6ac825ab68349096ff35eb/skills/engineering/improve-codebase-architecture/SKILL.md)
 
 - **來源**：`mattpocock/skills` (`skills/engineering/improve-codebase-architecture/`)
 - **觸發情境**：系統定期架構維護、尋找淺模組改善空間以提升可測試性與 AI 可導航性時。
@@ -174,7 +174,7 @@ Matt Pocock 技能體系定義了一套從構想到交付的標準工作流路�
 
 ### 類別 6：開發實作與測試驅動 (Implementation, TDD & Testing)
 
-#### [`implement`](https://github.com/mattpocock/skills/blob/9169c92c5e536f285f006f878095963b4afc675e/skills/engineering/implement/SKILL.md)
+#### [`implement`](https://github.com/mattpocock/skills/blob/6634aff3416b6cd9cc6ac825ab68349096ff35eb/skills/engineering/implement/SKILL.md)
 
 - **來源**：`mattpocock/skills` (`skills/engineering/implement/`)
 - **觸發情境**：單一 Session 內依據規格或單張工單執行具體編碼。
@@ -239,7 +239,7 @@ Matt Pocock 技能體系定義了一套從構想到交付的標準工作流路�
 
 ### 類別 7：程式碼審查與除錯維護 (Review, Debugging & PR)
 
-#### [`code-review`](https://github.com/mattpocock/skills/blob/9169c92c5e536f285f006f878095963b4afc675e/skills/engineering/code-review/SKILL.md)
+#### [`code-review`](https://github.com/mattpocock/skills/blob/6634aff3416b6cd9cc6ac825ab68349096ff35eb/skills/engineering/code-review/SKILL.md)
 
 - **來源**：`mattpocock/skills` (`skills/engineering/code-review/`)
 - **觸發情境**：審查分支、PR 或相對於特定 Git 錨點（Fixed Point）之變更時。
@@ -247,7 +247,8 @@ Matt Pocock 技能體系定義了一套從構想到交付的標準工作流路�
   1. **Standards 軸**：檢查是否違反專案編碼規範及內建的 12 項 Fowler Code Smells 基準。
   2. **Spec 軸**：比對原始規格，揪出未實作項目、範圍蔓延（Scope Creep）與實作錯誤。
   - 雙軸報告並列呈現，不互相稀釋或重新加權排序。
-- **本地補充**：[skill-addenda/code-review.md](../skill-addenda/code-review.md) 於編譯時附加 PR 固定點處理、`shared/coding-style.md` 共用規範、執行期設定須實際執行驗證、基準分支過期檢查、Spec 子代理不跑整套測試，以及 Spec 子代理逐條對應驗收條件與證明測試的要求（[ADR-0004](adr/0004-append-local-addenda-to-third-party-skills.md)）。
+- **本地補充**：[skill-addenda/code-review.md](../skill-addenda/code-review.md) 於編譯時附加 PR 固定點處理、`shared/coding-style.md` 共用規範、執行期設定須實際執行驗證、基準分支過期檢查、Spec 子代理不跑整套測試，Spec 子代理逐條對應驗收條件與證明測試的要求，以及報告首行以 `Reviewed: <fixed-point>..<head-sha>` 記錄審查範圍（[ADR-0004](adr/0004-append-local-addenda-to-third-party-skills.md)）。
+- **相依自建技能**：[custom-skills/fix-review-findings](../custom-skills/fix-review-findings/SKILL.md) 讀取本技能的報告，依固定準則分流後以 sub-agents 修正值得修的 finding，並以 `Reviewed:` 行比對被審查分支是否已前進；`make skills-update` 更新本技能後，須確認報告的雙軸結構與 finding 分類（hard violation、smell、missing／scope creep／wrong）仍與分流準則對應。手動觸發限制僅涵蓋 Claude（`disable-model-invocation`）與 Codex（`agents/openai.yaml`），Cursor 與 Antigravity 無對應機制。
 
 #### [`diagnosing-bugs`](https://github.com/mattpocock/skills/blob/5863806dd4e15c63174bee4e7515a4256792ecfa/skills/engineering/diagnosing-bugs/SKILL.md)
 
@@ -271,7 +272,7 @@ Matt Pocock 技能體系定義了一套從構想到交付的標準工作流路�
 
 ### 類別 8：工單分流與儲存庫配置 (Issue Triage & Tracker Integration)
 
-#### [`setup-matt-pocock-skills`](https://github.com/mattpocock/skills/blob/9169c92c5e536f285f006f878095963b4afc675e/skills/engineering/setup-matt-pocock-skills/SKILL.md)
+#### [`setup-matt-pocock-skills`](https://github.com/mattpocock/skills/blob/6634aff3416b6cd9cc6ac825ab68349096ff35eb/skills/engineering/setup-matt-pocock-skills/SKILL.md)
 
 - **來源**：`mattpocock/skills` (`skills/engineering/setup-matt-pocock-skills/`)
 - **觸發情境**：新專案首次使用工程技能套件時之初始化配置。
@@ -305,13 +306,13 @@ Matt Pocock 技能體系定義了一套從構想到交付的標準工作流路�
 - **觸發情境**：需要深度閱讀官方文件、原始碼或 API 規範等一手來源時。
 - **功能描述**：啟動背景 Agent 針對一手高信任來源進行閱讀與查證，產出帶有精確引用來源的 Markdown 研究筆記檔案，讓主 Session 可持續進行其他工作。
 
-#### [`wizard`](https://github.com/mattpocock/skills/blob/9169c92c5e536f285f006f878095963b4afc675e/skills/engineering/wizard/SKILL.md)
+#### [`wizard`](https://github.com/mattpocock/skills/blob/6634aff3416b6cd9cc6ac825ab68349096ff35eb/skills/engineering/wizard/SKILL.md)
 
 - **來源**：`mattpocock/skills` (`skills/engineering/wizard/`)
 - **觸發情境**：需要引導人類完成 Agent 無法代勞的手動操作（如雲端主機開通、第三方後台點擊、API 金鑰申請、一次性遷移）時。
 - **功能描述**：生成互動式 Bash 嚮導腳本（基於標準化模板），具備跨平台開啟瀏覽器網頁、隱藏金鑰輸入、自動寫入 `.env` 與 GitHub Secrets、分段確認與進度展示等功能。
 
-#### [`teach`](https://github.com/mattpocock/skills/blob/9169c92c5e536f285f006f878095963b4afc675e/skills/productivity/teach/SKILL.md)
+#### [`teach`](https://github.com/mattpocock/skills/blob/6634aff3416b6cd9cc6ac825ab68349096ff35eb/skills/productivity/teach/SKILL.md)
 
 - **來源**：`mattpocock/skills` (`skills/productivity/teach/`)
 - **觸發情境**：跨 Session 長期學習特定領域知識或技能。
@@ -453,7 +454,7 @@ Matt Pocock 技能體系定義了一套從構想到交付的標準工作流路�
 - **觸發情境**：製作需要狀態管理、路由或 shadcn/ui 的複雜 HTML artifact，而非單檔 HTML／JSX 時。
 - **功能描述**：以腳本初始化 React + TypeScript + Vite + Tailwind + shadcn/ui 專案，開發後打包為單一 `bundle.html`。刻意避開紫漸層、Inter 等常見 AI 預設審美。
 
-#### [`diagram-design`](https://github.com/cathrynlavery/diagram-design/blob/28471cd234817497e551aac4bbbdd4120ea800ef/skills/diagram-design/SKILL.md)
+#### [`diagram-design`](https://github.com/cathrynlavery/diagram-design/blob/95425ddeaa260935288e498ac36f1a8a7cbd90e6/skills/diagram-design/SKILL.md)
 
 - **來源**：`cathrynlavery/diagram-design` (`skills/diagram-design/`)
 - **觸發情境**：使用者要求繪製架構圖、流程圖、時序圖、狀態機、資料模型、Git graph、封包結構、行政程序圖等 54 種視覺圖表，或需將 draw.io / Mermaid / Excalidraw / PlantUML 重繪為獨立 HTML/SVG/PNG 時。
