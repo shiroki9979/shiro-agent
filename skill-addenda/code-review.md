@@ -52,7 +52,6 @@ The diff shows what was added, not what lost its test. A test that still passes 
    - **lost**: proven by a test this diff modified or deleted, which no longer proves it.
 
    A criterion left with no proof at all, including a **lost** one that no other test covers, also goes under (a).
-5. The table doesn't count toward the 400-word limit; findings (a), (b) and (c) still do.
 
 This reads tests and doesn't run them: the Spec sub-agent test scope amendment above applies unchanged.
 
