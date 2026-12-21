@@ -8,6 +8,16 @@ When the fixed point is a PR number (`#85`), `HEAD` is the local checkout, not t
 
 For the spec source, closing keywords in the PR body (`Closes #81`) come first, ahead of commit messages.
 
+### Reviewed line
+
+Open the report with this line, before anything else:
+
+```text
+Reviewed: <fixed-point>..<head-sha>
+```
+
+`<fixed-point>` is the ref the diff was taken against, after any substitution (`origin/<base>` for a PR target). `<head-sha>` is the full SHA of the reviewed head: `git rev-parse HEAD` for a local target, `git rev-parse origin/<head>` for a PR target. `fix-review-findings` compares it against the branch before fixing anything.
+
 ### Shared standards
 
 Step 3's sources always include the **Coding Style & Engineering Principles** section at the end of this file: paste it into the Standards sub-agent prompt beside the repo's own sources. Where a repo documents a conflicting rule, the repo wins.
@@ -22,7 +32,7 @@ A local branch used as the fixed point may be behind its upstream (the user merg
 
 1. Run `git fetch` once. If it fails (offline), keep the fixed point as given and say in the report that the upstream comparison was skipped.
 2. If the fixed point is a local branch with an upstream (`git rev-parse --abbrev-ref <fixed-point>@{u}` succeeds), count both directions: `behind = git rev-list --count <fixed-point>..<fixed-point>@{u}`, `ahead = git rev-list --count <fixed-point>@{u}..<fixed-point>`.
-3. `behind > 0` and `ahead == 0`: use `<fixed-point>@{u}` instead, in both the diff and the log command, and open the report with one line naming the substitution and the commit count.
+3. `behind > 0` and `ahead == 0`: use `<fixed-point>@{u}` instead, in both the diff and the log command, and follow the `Reviewed:` line (see _Reviewed line_) with one line naming the substitution and the commit count.
 4. `behind > 0` and `ahead > 0`: the branches diverged. Stop and ask the user which ref to review against; don't pick one.
 5. Otherwise use the fixed point as given.
 
