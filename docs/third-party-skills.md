@@ -1,7 +1,7 @@
 # 第三方 Agent Skills 功能與架構參考手冊
 
 建立日期：2026-08-24  
-最後更新：2026-12-21
+最後更新：2026-12-22
 本文件詳細彙整透過社群標準 CLI（`npx skills` / [skills-lock.json](../skills-lock.json)）安裝之 62 個第三方 Agent Skills。內容涵蓋套件來源、觸發情境、運作機制、輸出產物與核心工作流程。
 
 第三方技能檔案不納入版控：[skills-lock.json](../skills-lock.json) 是唯一來源紀錄，新 clone 後執行 `make skills-restore` 還原至本機 `.agents/skills/`。下方技能連結指向 lock 檔鎖定 commit 的上游 `SKILL.md`。
@@ -247,8 +247,8 @@ Matt Pocock 技能體系定義了一套從構想到交付的標準工作流路�
   1. **Standards 軸**：檢查是否違反專案編碼規範及內建的 12 項 Fowler Code Smells 基準。
   2. **Spec 軸**：比對原始規格，揪出未實作項目、範圍蔓延（Scope Creep）與實作錯誤。
   - 雙軸報告並列呈現，不互相稀釋或重新加權排序。
-- **本地補充**：[skill-addenda/code-review.md](../skill-addenda/code-review.md) 於編譯時附加 PR 固定點處理、`shared/coding-style.md` 共用規範、執行期設定須實際執行驗證、基準分支過期檢查、Spec 子代理不跑整套測試，Spec 子代理逐條對應驗收條件與證明測試的要求，以及報告首行以 `Reviewed: <fixed-point>..<head-sha>` 記錄審查範圍（[ADR-0004](adr/0004-append-local-addenda-to-third-party-skills.md)）。
-- **相依自建技能**：[custom-skills/fix-review-findings](../custom-skills/fix-review-findings/SKILL.md) 讀取本技能的報告，依固定準則分流後以 sub-agents 修正值得修的 finding，並以 `Reviewed:` 行比對被審查分支是否已前進；`make skills-update` 更新本技能後，須確認報告的雙軸結構與 finding 分類（hard violation、smell、missing／scope creep／wrong）仍與分流準則對應。手動觸發限制僅涵蓋 Claude（`disable-model-invocation`）與 Codex（`agents/openai.yaml`），Cursor 與 Antigravity 無對應機制。
+- **本地補充**：[skill-addenda/code-review.md](../skill-addenda/code-review.md) 於編譯時附加 PR 固定點處理（PR 讀法以 repo 的 agent 文件優先，預設用 `gh`）、PR 與 base 的試合併檢查、`shared/coding-style.md` 共用規範、執行期設定須實際執行驗證、基準分支過期檢查、Spec 子代理不跑整套測試，Spec 子代理逐條對應驗收條件與證明測試的要求，以及報告首行以 `Reviewed: <fixed-point>..<head-sha>` 記錄審查範圍（[ADR-0004](adr/0004-append-local-addenda-to-third-party-skills.md)）。
+- **相依自建技能**：[custom-skills/fix-review-findings](../custom-skills/fix-review-findings/SKILL.md) 讀取本技能的報告，依固定準則分流後以 sub-agents 修正值得修的 finding，並以 `Reviewed:` 行比對被審查分支是否已前進；PR 目標的讀法與試合併引用本地補充的〈PR targets〉與〈Trial merge〉，改動這兩段時須一併確認；`make skills-update` 更新本技能後，須確認報告的雙軸結構與 finding 分類（hard violation、smell、missing／scope creep／wrong）仍與分流準則對應。手動觸發限制僅涵蓋 Claude（`disable-model-invocation`）與 Codex（`agents/openai.yaml`），Cursor 與 Antigravity 無對應機制。
 
 #### [`diagnosing-bugs`](https://github.com/mattpocock/skills/blob/5863806dd4e15c63174bee4e7515a4256792ecfa/skills/engineering/diagnosing-bugs/SKILL.md)
 

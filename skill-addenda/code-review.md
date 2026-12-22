@@ -4,9 +4,29 @@ These amendments come from the local skill build and take precedence over the st
 
 ### PR targets
 
-When the fixed point is a PR number (`#85`), `HEAD` is the local checkout, not the PR. Run `gh pr view <n> --json baseRefName,headRefName,body`, fetch both branches, and use `git diff origin/<base>...origin/<head>` and `git log origin/<base>..origin/<head>` in place of the diff and log commands in step 1. Skip the untracked-files listing: those files belong to the local checkout, not the PR. Sub-agents read full files at the PR head with `git show origin/<head>:<path>`.
+When the fixed point is a PR number (`#85`), `HEAD` is the local checkout, not the PR.
+
+**Read the PR**: get its base ref, its head ref, its description, and whether it is cross-repository. When the repo's agent docs say how to read a PR, follow them; otherwise run `gh pr view <n> --json baseRefName,headRefName,body,isCrossRepository`. `fix-review-findings` reads PRs through this paragraph too.
+
+Fetch both branches, and use `git diff origin/<base>...origin/<head>` and `git log origin/<base>..origin/<head>` in place of the diff and log commands in step 1. Skip the untracked-files listing: those files belong to the local checkout, not the PR. Sub-agents read full files at the PR head with `git show origin/<head>:<path>`.
 
 For the spec source, closing keywords in the PR body (`Closes #81`) come first, ahead of commit messages.
+
+### Trial merge
+
+The base can move after the PR branched, and the diff above hides it. For a PR target, once both branches are fetched, merge them without touching any checkout:
+
+```bash
+git merge-tree --write-tree --name-only --no-messages origin/<base> origin/<head>
+```
+
+Read the exit code:
+
+- **0**: clean.
+- **1**: conflict. The first output line is a tree id; the rest are the conflicting files.
+- **Anything else**: not checked, with the error as the reason. Git older than 2.38 lacks `--write-tree` and lands here.
+
+A conflict or an unchecked result goes in the report right after the `Reviewed:` line: list the conflicting files, or say the merge wasn't checked and why. Then review as usual.
 
 ### Reviewed line
 
