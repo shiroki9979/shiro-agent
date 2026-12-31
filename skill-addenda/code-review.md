@@ -38,6 +38,18 @@ Reviewed: <fixed-point>..<head-sha>
 
 `<fixed-point>` is the ref the diff was taken against, after any substitution (`origin/<base>` for a PR target). `<head-sha>` is the full SHA of the reviewed head: `git rev-parse HEAD` for a local target, `git rev-parse origin/<head>` for a PR target. `fix-review-findings` compares it against the branch before fixing anything.
 
+### Correctness axis
+
+A change can follow every standard and match the spec and still be wrong: two layers interact badly, or the spec's own numbers don't add up. In step 4, issue a third sub-agent call, **Correctness**, together with the other two. In step 5, present its report under `## Correctness`, after `## Spec`; the rule against merging or reranking covers all three axes, and the summary line counts each.
+
+**Correctness sub-agent prompt** should include:
+
+- Both diff commands and the commit list.
+- The path or fetched contents of the spec, when there is one.
+- The brief: "Hunt the bugs that no standard and no spec line names. (a) Read every hunk and the function around it, and for each ask what input, state, timing or partial failure makes it wrong. (b) Follow each value the diff sets to everything that depends on it, across files and layers: a timeout against the retries and queue ages around it, a client library's own retries against a write meant to happen once, a permission list against every action that reaches the same data. Work out each layer's worst case. (c) Where the spec fixes a value, check that the outcome the spec states is reachable with it; a spec that contradicts itself is a finding against the spec, labelled as one. Give every finding a failure scenario: the inputs or sequence, then the wrong result. Check each claim about an external service or library against its documentation or source, and label the finding as checked or unchecked."
+
+The _Spec sub-agent test scope_ amendment below binds this sub-agent as it binds Spec. A diff that changes only prose skips this axis; note that in the report.
+
 ### Shared standards
 
 Step 3's sources always include the **Coding Style & Engineering Principles** section at the end of this file: paste it into the Standards sub-agent prompt beside the repo's own sources. Where a repo documents a conflicting rule, the repo wins.
