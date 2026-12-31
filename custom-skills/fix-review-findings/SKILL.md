@@ -8,16 +8,21 @@ disable-model-invocation: true
 
 Turn a `code-review` report into commits on the reviewed branch: triage every finding, fix the ones worth fixing through subagents, and report the rest with reasons. Nothing is pushed; pushing stays the user's call.
 
-Delegate every code change to subagents, each started with a fresh context window. Brief them through context pointers (the finding quoted from the report, file paths, commit SHAs) rather than restating the code.
+Delegate every code change to subagents, each started with a fresh context window. Brief them through context pointers (the finding quoted from the report, file paths, commit SHAs) rather than restating the code. Applying a finished commit is git work, so you cherry-pick it yourself (step 7).
 
 ## 1. Get the report
 
-A `code-review` report opens with `Reviewed: <fixed-point>..<head-sha>`.
+A report is one of two kinds, and each has a **range**, `<fixed-point>..<head-sha>`:
 
-- **A report with that line is in this conversation**: use the latest one.
-- **No report, or none with that line**: call the Skill tool with `code-review`, passing on the user's argument (a fixed point or a PR number), and use the report it returns.
+- **Axis report**, from `shiro-agent:code-review` ([`../code-review/SKILL.md`](../code-review/SKILL.md)): it opens with `Reviewed: <fixed-point>..<head-sha>`, which is its range.
+- **Findings list**, from the built-in `/code-review`: one entry per finding (file, line, severity, failure scenario) and no `Reviewed:` line. Its range is the review's target and the head SHA the review read: for a PR, `origin/<base>..<sha>`, with the SHA taken from the review's own commands in this conversation, since the branch may have moved. Take the findings the review reported to the user; the ones it withheld (nits and pre-existing bugs, unless the user asked for them) stay out of every later step.
 
-Done when you hold one report with its `Reviewed:` line.
+Pick the report:
+
+- **One or more reports are in this conversation**: use the latest one.
+- **No report, or a findings list whose head SHA the conversation doesn't show**: call the Skill tool with `shiro-agent:code-review`, passing on the user's argument (a fixed point or a PR number), and use the report it returns.
+
+Done when you hold one report and its range.
 
 ## 2. Preflight
 
@@ -29,26 +34,32 @@ In the review worktree, stop and ask the user at the first check that fails:
 
 1. **Clean tree**: `git status --porcelain` prints nothing.
 2. **Up to date** (PR target): `git merge --ff-only origin/<head>` succeeds. It fails when the local branch has diverged.
-3. **Report still current**: `git rev-parse HEAD` equals the report's `<head-sha>`. When they differ, the branch moved after the review; ask whether to rerun `code-review`.
+3. **Report still current**: `git rev-parse HEAD` equals the `<head-sha>` of the report's range. When they differ, the branch moved after the review; ask whether to rerun `code-review`.
 4. **Merges into the base** (PR target): the trial merge is clean. On a conflict, name the files and recommend merging the base into the PR branch, then rerunning `code-review`: fixes made now may be undone by that merge. When git is older than 2.38, note the conflict check as skipped for the report and go on; any other error stops here.
 
 Whenever this skill stops to ask, here or in step 4, first remove the review worktree if this run opened it (`git worktree remove --force <path>`, keeping the branch). If the user says to go on anyway, open it again with the first form above (the branch now exists) and continue with the next check or step.
 
 ## 3. Triage
 
-Put every finding of both axes into exactly one bucket. Findings come from the `## Standards` and `## Spec` sections; the acceptance-criteria table is evidence for them, so act on its rows only through the findings that cite them.
+Put every finding into exactly one bucket.
+
+- **Axis report**: findings come from its `## Standards` and `## Spec` sections; the acceptance-criteria table is evidence for them, so act on its rows only through the findings that cite them.
+- **Findings list**: a finding that quotes a broken documented rule is a Standards finding; every other one is a Correctness finding. Read the spec before triaging them, found the way _Identify the spec source_ and _PR targets_ in [`../code-review/SKILL.md`](../code-review/SKILL.md) find it.
+
+The buckets:
 
 - **Fix**:
   - Standards: hard violations of a documented standard.
   - Spec: requirements missing or partial (a), and implemented wrong (c).
+  - Correctness: bugs whose fix leaves every value and behaviour the spec states as it is.
 - **Judge**: baseline smells. Move one to Fix when its fix stays inside the hunks the diff already touches; otherwise to Skip.
 - **Skip**, each with a one-line reason:
   - Spec scope creep (b): the user may have added it on purpose.
-  - Findings that need a spec decision to settle.
+  - Findings that need a spec decision to settle. A Correctness finding is one when the code does what the spec says and the spec's own outcome is what fails. **Split** it when comments or docs misstate the behaviour it describes: correcting that text is a Fix of type standards, and the decision stays here, worded as the choice the user has to make.
   - Findings that conflict with a documented repo standard.
   - **Large** missing requirements: ones needing a new public interface or a new file, or a fix you estimate larger than the original diff's change to that file. These go back through the spec-and-tickets flow.
 
-Tag each Fix finding by type: **behaviour** (from the Spec axis) or **standards** (from the Standards axis, judged smells included).
+Tag each Fix finding by type: **behaviour** (Spec and Correctness) or **standards** (Standards, with judged smells and split text corrections).
 
 Done when every finding sits in one bucket and every Skip carries its reason. An empty Fix bucket skips to step 9.
 
@@ -76,7 +87,7 @@ Run the project's test and lint commands in the review worktree, as the project 
 
 Group the Fix findings by file or module so that no two groups touch the same file; groups that would share a file merge into one.
 
-For each group, start an **implementer subagent** in the background, in its own worktree on a new branch. Its brief carries the **start commit**: the full SHA of the review worktree's `HEAD` when the implementer starts. Each implementer:
+For each group, start an **implementer subagent** in the background, in its own worktree on a new branch. Its brief carries the **start commit**: the full SHA of the review worktree's `HEAD` when the implementer starts. When a finding offers more than one fix, the brief names the one to make and why the others are out. Each implementer:
 
 - compares `git rev-parse HEAD` with the start commit before anything else, and runs `git reset --hard <start-commit>` when they differ, because worktree tools often branch from the default branch;
 - runs the repo's documented worktree setup, if there is one;
@@ -88,7 +99,9 @@ For each group, start an **implementer subagent** in the background, in its own 
 
 ## 7. Merge
 
-As each implementer finishes, a **merger subagent** cherry-picks its commit onto the reviewed branch, in the review worktree. Run mergers one at a time. On a conflict the merger resolves it keeping the intent of both sides; when it cannot, it aborts the cherry-pick and the group is **dropped**.
+As each implementer finishes, cherry-pick its commit onto the reviewed branch yourself, in the review worktree, one commit at a time: `git -C <path> cherry-pick <sha>`. A clean cherry-pick is the whole job.
+
+On a conflict, run `git -C <path> cherry-pick --abort` and hand the commit to a **merger subagent**: it repeats the cherry-pick and resolves the conflict keeping the intent of both sides; when it cannot, it aborts the cherry-pick and the group is **dropped**.
 
 Done when every group is either cherry-picked or dropped.
 
@@ -97,7 +110,7 @@ Done when every group is either cherry-picked or dropped.
 Rerun the baseline commands in the review worktree. A failure is **fix-introduced** only when it passed at baseline; baseline failures go to the report unchanged.
 
 - **No fix-introduced failure**: go on to step 9.
-- **Fix-introduced failures**: start a fix round. One round is: a fresh implementer, set up as in step 6 with the review worktree's current `HEAD` (cherry-picks included) as its start commit, fixes the failures it is pointed at and squashes to one commit; a merger cherry-picks it; the commands run again. Allow at most 2 rounds.
+- **Fix-introduced failures**: start a fix round. One round is: a fresh implementer, set up as in step 6 with the review worktree's current `HEAD` (cherry-picks included) as its start commit, fixes the failures it is pointed at and squashes to one commit; the commit is cherry-picked as in step 7; the commands run again. Allow at most 2 rounds.
 - **Still failing after round 2**: stop fixing and go on to step 9, reporting the result as **red**.
 
 ## 9. Clean up and report
@@ -106,7 +119,7 @@ Remove every implementer worktree and its branch (`git branch -D`: a cherry-pick
 
 End with a report:
 
-- the reviewed branch and the `Reviewed:` range;
+- the reviewed branch and the report's range;
 - each group's commit SHA and the findings it fixes;
 - Skip findings with their reasons, and findings an implementer could not fix;
 - dropped groups and their findings;
