@@ -81,7 +81,25 @@ Done when every Fix file and its direct dependencies have been compared.
 
 If this run opened the review worktree, run the repo's documented worktree setup in it first, if there is one.
 
-Run the project's test and lint commands in the review worktree, as the project documents them (agent instructions, `Makefile`, CI config). Record each failing test and lint error: this is the **baseline**. With no documented command, skip the run and mark the result **unverified**.
+The **baseline commit** is the review worktree's `HEAD` now, before any fix. Note its full SHA: it stays the same through every fix round, while the start commit of step 6 moves.
+
+The **check commands** are the project's test and lint commands, as the project documents them (agent instructions, `Makefile`, CI config). Their failing tests and lint errors at the baseline commit are the **baseline**. With no documented command, skip to step 6 and mark the result **unverified**.
+
+For a PR target, CI may have run some of them on this commit already. Read its results the way the repo's agent docs say; otherwise run:
+
+```bash
+gh api --paginate "repos/{owner}/{repo}/commits/<baseline-commit>/check-runs" \
+  --jq '.check_runs[] | [.name, .status, .conclusion, .html_url] | @tsv'
+```
+
+A check command is **covered by CI** when both hold:
+
+- **Same check**: the CI config shows a job running that command over the same scope, in a step that always runs and fails the job when it fails. A job limited to changed files, a conditional step or `continue-on-error` doesn't qualify.
+- **Proven here**: every job running it, all matrix entries and shards included, completed with `success` on the baseline commit. Skipped, cancelled, pending and failed jobs prove nothing.
+
+A covered command has no baseline failures; note its jobs for the report. Run every other check command in the review worktree and record what fails. That is all of them when the target isn't a PR, when CI has no results for the commit, or when the results can't be read (note why for the report).
+
+Done when every check command has a baseline, from CI or from a local run.
 
 ## 6. Group and fix
 
@@ -107,15 +125,22 @@ Done when every group is either cherry-picked or dropped.
 
 ## 8. Verify
 
-Rerun the baseline commands in the review worktree. A failure is **fix-introduced** only when it passed at baseline; baseline failures go to the report unchanged.
+Run every check command in the review worktree, the ones covered by CI included. A failure is **fix-introduced** only when it passed at baseline; baseline failures go to the report unchanged.
+
+CI runs on another machine, so a pass there doesn't show that the check passes on this one. When a command covered by CI fails, first rerun just its failing tests, or the lint command, at the baseline commit. Do it in a **baseline worktree**, opened with `git worktree add --detach <path> <baseline-commit>` and prepared with the repo's documented worktree setup, if there is one; keep it for later rounds. Judge each failure by that rerun:
+
+- **Fails there too**: add it to the baseline, as a failure of this machine.
+- **Passes there, or the test doesn't exist there**: fix-introduced.
+
+Then act on the fix-introduced failures:
 
 - **No fix-introduced failure**: go on to step 9.
-- **Fix-introduced failures**: start a fix round. One round is: a fresh implementer, set up as in step 6 with the review worktree's current `HEAD` (cherry-picks included) as its start commit, fixes the failures it is pointed at and squashes to one commit; the commit is cherry-picked as in step 7; the commands run again. Allow at most 2 rounds.
+- **Fix-introduced failures**: start a fix round. One round is: a fresh implementer, set up as in step 6 with the review worktree's current `HEAD` (cherry-picks included) as its start commit, fixes the failures it is pointed at and squashes to one commit; the commit is cherry-picked as in step 7; the check commands run again and their failures are judged as above. Allow at most 2 rounds.
 - **Still failing after round 2**: stop fixing and go on to step 9, reporting the result as **red**.
 
 ## 9. Clean up and report
 
-Remove every implementer worktree and its branch (`git branch -D`: a cherry-pick gets a new SHA, so git sees the branch as unmerged). If this run opened the review worktree, remove it too with `git worktree remove --force <path>`, keeping its branch: the fixes are committed there.
+Remove every implementer worktree and its branch (`git branch -D`: a cherry-pick gets a new SHA, so git sees the branch as unmerged), and the baseline worktree if step 8 opened one. If this run opened the review worktree, remove it too with `git worktree remove --force <path>`, keeping its branch: the fixes are committed there.
 
 End with a report:
 
@@ -124,5 +149,6 @@ End with a report:
 - Skip findings with their reasons, and findings an implementer could not fix;
 - dropped groups and their findings;
 - the verification result: **green**, **red** (with the fix-introduced failures and the fixes attempted) or **unverified**, plus the baseline failures listed apart;
+- where the baseline came from: the check commands covered by CI with their jobs, the ones run locally, and why CI results couldn't be read, if they couldn't;
 - the conflict check with the base, when it was skipped, and why;
 - a reminder that nothing was pushed.
